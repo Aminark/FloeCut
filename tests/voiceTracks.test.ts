@@ -48,6 +48,17 @@ describe('speech editing', () => {
     expect(fitSpeech(lines, [3.5, 1])[0]).toEqual({ start: 7.25, rate: 2, length: 1.75 })
   })
 
+  it('accepts a recording that fits exactly at 4× between fractional timestamps', () => {
+    const cues = [
+      { start: 1.1, length: 0.1, text: '甲' },
+      { start: 1.2, length: 1, text: '乙' },
+    ]
+    const [first] = fitSpeech(cues, [0.4, 1])
+    expect(first.rate).toBe(4)
+    expect(first.start + first.length).toBe(cues[1].start)
+    expect(() => fitSpeech(cues, [0.40001, 1])).toThrow()
+  })
+
   it.each([[], [0, 2], [2, Infinity], [1, 8.1], [NaN, 2]])(
     'rejects invalid audio durations %#',
     (...durations) => {

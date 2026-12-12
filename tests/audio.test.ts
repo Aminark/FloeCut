@@ -7,9 +7,10 @@ import { setLanguage } from '../src/i18n'
 setLanguage('zh')
 
 describe('独立音轨', () => {
-  it('分离时保留原始入点、速度、淡入淡出和音量关键帧，原片静音', () => {
+  it('分离时保留原始入点、速度、淡入淡出、音量关键帧和音效，原片静音', () => {
     const p = blankProject()
-    const video = makeClip('main', 2, 3, { offset: 4, rate: 2, fadeIn: 0.4, fadeOut: 1 })
+    const sound = { low: -2, mid: 4, high: 3, highpass: true, pan: 65 }
+    const video = makeClip('main', 2, 3, { offset: 4, rate: 2, fadeIn: 0.4, fadeOut: 1, sound })
     video.keyframes = [pose(video, 0), { ...pose(video, 3), volume: 40 }]
     p.clips = [video]
     const { clip, changes } = audioInsert(p, music[0], 2, video)
@@ -22,6 +23,7 @@ describe('独立音轨', () => {
       fadeIn: 0.4,
       fadeOut: 1,
       keyframes: video.keyframes,
+      sound,
     })
     expect(changes.clips[0].volume).toBe(0)
     expect(changes.clips[0].keyframes!.map((k) => k.volume)).toEqual([0, 0])

@@ -73,8 +73,10 @@ export const themes: Theme[] = [
 export const maxShots = 30
 export const usableShot = (a: Asset) =>
   a.kind === 'image' || (a.kind === 'video' && Number.isFinite(a.duration) && a.duration >= 1 / 30)
+// Exact frame counts can round down in floating point (4.1 * 30 is just under 123).
+const floorToFrame = (seconds: number) => Math.floor(seconds * 30 + 1e-7) / 30
 export const shotLength = (a: Asset, seconds: number) =>
-  a.kind === 'video' ? Math.min(seconds, Math.floor(a.duration * 30) / 30) : seconds
+  a.kind === 'video' ? Math.min(seconds, floorToFrame(a.duration)) : seconds
 
 export function moveShot(shots: Asset[], index: number, direction: -1 | 1) {
   const target = index + direction
@@ -144,7 +146,7 @@ export function buildSequence(options: Sequence) {
       throw new Error(t('请选择至少 2 秒的配乐', 'Choose a soundtrack at least 2 seconds long'))
     }
     p.assets.push(soundtrack)
-    const loop = Math.floor(soundtrack.duration * 30) / 30
+    const loop = floorToFrame(soundtrack.duration)
     for (let start = 0; total - start >= 1 / 30 - 1e-7;) {
       const length = Math.min(loop, total - start)
       const c = makeClip('music', start, length, {

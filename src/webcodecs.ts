@@ -1,7 +1,7 @@
-import { decodeSound, gainAt, wavFile } from './audio'
+import { decodeSound, scheduleGain, soundStrip, wavFile } from './audio'
 import { avcLevel, videoBitrate, type Format } from './export'
 import { t } from './i18n'
-import { end, type Clip, type Project } from './model'
+import { end, type Project } from './model'
 
 type Range = { start: number; end: number }
 type Config = { video: VideoEncoderConfig; audio?: AudioEncoderConfig }
@@ -114,41 +114,6 @@ export function interruptible<T>(work: Promise<T>, signal: AbortSignal) {
   })
 }
 
-export const neutralSound = { low: 0, mid: 0, high: 0, pan: 0, highpass: false }
-
-// The preview and the offline mixer must apply the same filters in the same order.
-export function soundStrip(ctx: BaseAudioContext, input: AudioNode) {
-  const cut = ctx.createBiquadFilter()
-  cut.type = 'highpass'
-  const low = ctx.createBiquadFilter()
-  low.type = 'lowshelf'
-  low.frequency.value = 180
-  const mid = ctx.createBiquadFilter()
-  mid.type = 'peaking'
-  mid.frequency.value = 1600
-  mid.Q.value = 0.75
-  const high = ctx.createBiquadFilter()
-  high.type = 'highshelf'
-  high.frequency.value = 6000
-  const pan = ctx.createStereoPanner()
-  const output = ctx.createGain()
-  output.gain.value = 0
-  input.connect(cut).connect(low).connect(mid).connect(high).connect(pan).connect(output)
-  return {
-    output,
-    setSound(s = neutralSound) {
-      cut.frequency.value = s.highpass ? 95 : 0
-      low.gain.value = s.low
-      mid.gain.value = s.mid
-      high.gain.value = s.high
-      pan.pan.value = s.pan / 100
-    },
-    disconnect() {
-      for (const node of [input, cut, low, mid, high, pan, output]) node.disconnect()
-    },
-  }
-}
-
 function* audioClips(project: Project, range: Range) {
   const tracks = new Set(
     project.tracks
@@ -166,18 +131,6 @@ function* audioClips(project: Project, range: Range) {
 
 export function hasProjectAudio(project: Project, range: Range) {
   return !audioClips(project, range).next().done
-}
-
-function scheduleGain(gain: AudioParam, clip: Clip, when: number, local: number, span: number) {
-  if (!clip.keyframes?.length && !clip.fadeIn && !clip.fadeOut) {
-    gain.value = gainAt(clip, local)
-    return
-  }
-  const steps = Math.max(1, Math.ceil(span * 120))
-  const curve = Float32Array.from({ length: steps + 1 }, (_, i) =>
-    gainAt(clip, local + (span * i) / steps),
-  )
-  gain.setValueCurveAtTime(curve, when, span)
 }
 
 export async function mixProjectAudio(

@@ -234,16 +234,29 @@ function ClipContent({ c, a, width }: { c: Clip; a?: Asset; width: number }) {
   )
 }
 
-function follow(move: (e: PointerEvent) => void, done: () => void = () => {}) {
+export function followPointer(
+  pointerId: number,
+  move: (e: PointerEvent) => void,
+  done?: (apply: boolean) => void,
+) {
+  const project = current().project
   const control = new AbortController()
   const options = { signal: control.signal }
-  function stop() {
+  function stop(apply: boolean) {
     control.abort()
-    done()
+    done?.(apply)
   }
-  window.addEventListener('pointermove', move, options)
-  window.addEventListener('pointerup', stop, options)
-  window.addEventListener('pointercancel', stop, options)
+  function handle(e: PointerEvent) {
+    if (e.pointerId !== pointerId) return
+    // A keyboard edit during a drag invalidates the clip snapshot used by its preview.
+    const valid = current().project === project && !current().exporting
+    if (valid && e.type === 'pointermove') return move(e)
+    stop(valid && e.type === 'pointerup')
+  }
+  window.addEventListener('pointermove', handle, options)
+  window.addEventListener('pointerup', handle, options)
+  window.addEventListener('pointercancel', handle, options)
+  window.addEventListener('blur', () => stop(false), options)
 }
 
 function Head({ scale }: { scale: number }) {
@@ -343,11 +356,11 @@ export function Timeline({ showTransitions }: { showTransitions: () => void }) {
     return (x - ruler.current!.getBoundingClientRect().left) / scale
   }
   function scrub(e: ReactPointer) {
-    if (e.button !== 0) return
+    if (e.button !== 0 || !e.isPrimary) return
     e.preventDefault()
     const move = (ev: { clientX: number }) => seek(frame(offset(ev.clientX)))
     move(e)
-    follow(move)
+    followPointer(e.pointerId, move)
   }
 
   function selectLane(e: ReactPointer<HTMLDivElement>) {
@@ -435,7 +448,7 @@ export function Timeline({ showTransitions }: { showTransitions: () => void }) {
   }
 
   function grab(e: ReactPointer, c: Clip) {
-    if (e.button !== 0) return
+    if (e.button !== 0 || !e.isPrimary) return
     e.preventDefault()
     e.stopPropagation()
     pause()
@@ -454,20 +467,22 @@ export function Timeline({ showTransitions }: { showTransitions: () => void }) {
         ...p.clips.filter((it) => !ids.has(it.id)).flatMap((it) => [it.start, end(it)]),
       ]
       let dragged: Clip[] | undefined
-      follow(
+      followPointer(
+        e.pointerId,
         (ev) => {
           if (!dragged && Math.abs(ev.clientX - start) < 3) return
           const at = frame(c.start + (ev.clientX - start) / scale)
           dragged = shiftClips(p, ids, (snap ? nearest(at, points, scale) : at) - c.start)
           setBatch(dragged)
         },
-        () => {
+        (apply) => {
+          setBatch(undefined)
+          if (!apply) return
           if (!dragged) {
             update({ selection: c.id, group: [] })
             seek(frame(offset(start)))
           } else if (dragged !== p.clips) commit({ clips: dragged })
           else tell(t('已到达轨道边界或相邻片段', 'Reached the track boundary or an adjacent clip'))
-          setBatch(undefined)
         },
       )
       return
@@ -490,7 +505,8 @@ export function Timeline({ showTransitions }: { showTransitions: () => void }) {
     const from = offset(e.clientX)
     const magnet = (n: number) => (snap ? nearest(frame(n), points, scale) : frame(n))
     let moved: Clip | undefined
-    follow(
+    followPointer(
+      e.pointerId,
       (ev) => {
         const delta = offset(ev.clientX) - from
         if (!moved && Math.abs(delta * scale) < 3 && Math.abs(ev.clientY - e.clientY) < 6) return
@@ -511,10 +527,11 @@ export function Timeline({ showTransitions }: { showTransitions: () => void }) {
         }
         setTemp(moved)
       },
-      () => {
+      (apply) => {
+        setTemp(undefined)
+        if (!apply) return
         if (moved) commit({ clips: place(p.clips, moved) })
         else if (!edge) seek(clamp(frame(offset(e.clientX)), c.start, end(c) - 0.001))
-        setTemp(undefined)
       },
     )
   }

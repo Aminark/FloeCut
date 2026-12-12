@@ -25,11 +25,12 @@ export interface SourceEdit {
   mode: EditMode
 }
 
-const min = 1 / 30 - 0.000001
+const epsilon = 1e-6
+const min = 1 / 30 - epsilon
 function outside(clip: Clip, start: number, stop: number, insert: boolean) {
-  if (end(clip) <= start) return [clip]
+  if (end(clip) <= start + epsilon) return [clip]
   const distance = stop - start
-  if (clip.start >= (insert ? start : stop))
+  if (clip.start >= (insert ? start : stop) - epsilon)
     return [insert ? { ...clip, start: clip.start + distance } : clip]
   const leftLength = start - clip.start
   const left: Clip | undefined =

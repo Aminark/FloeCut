@@ -56,6 +56,16 @@ describe('一键成片', () => {
     expect(audio[0].volume).toBeLessThan(visual[0].volume)
     expect(duration(p)).toBeCloseTo(31.1)
   })
+  it('整帧素材和循环配乐不会因浮点误差被少算一帧', () => {
+    const p = buildSequence({
+      ...settings,
+      shots: [{ ...video, duration: 4.1 }, shots[0]],
+      seconds: 6,
+      soundtrack: { ...music[0], duration: 4.1 },
+    })
+    expect(lane(p, 'visual')[1].start).toBe(123 / 30)
+    expect(lane(p, 'audio').map((c) => c.start)).toEqual([0, 123 / 30, 246 / 30])
+  })
   it('不添加标题和配乐时只保留画面轨上的静音片段', () => {
     const p = buildSequence({ ...settings, shots: [video], soundtrack: undefined, title: '  ' })
     expect(p.clips).toHaveLength(1)

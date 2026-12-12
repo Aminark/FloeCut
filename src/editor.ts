@@ -110,8 +110,26 @@ export function finishEdit() {
   origin = undefined
   if (start && start !== current().project) checkpoint(start)
 }
+
+// Snapshots often share an asset list, and renaming a file can also share its URL.
+function releaseMedia(discarded: Project[], kept: Project[] = []) {
+  const removed = new Set(discarded.map((p) => p.assets))
+  const retained = new Set(kept.map((p) => p.assets))
+  for (const assets of retained) removed.delete(assets)
+  if (!removed.size) return
+  const urls = new Set<string>()
+  for (const assets of removed) for (const a of assets) if (a.file) urls.add(a.src)
+  for (const assets of retained) for (const a of assets) urls.delete(a.src)
+  for (const url of urls) URL.revokeObjectURL(url)
+}
+
+const historyLimit = 60
 function checkpoint(p: Project) {
-  update((s) => ({ undo: [...s.undo.slice(-59), p], redo: [] }))
+  const { project, undo, redo } = current()
+  const next = [...undo, p]
+  const expired = next.splice(0, Math.max(0, next.length - historyLimit))
+  if (redo.length || expired.length) releaseMedia([...redo, ...expired], [project, ...next])
+  update({ undo: next, redo: [] })
 }
 export function commit(changes: Partial<Project>, selection?: string) {
   const s = current()
@@ -299,8 +317,14 @@ export function save(immediate = false) {
   saveTimer = window.setTimeout(persist, 240)
 }
 
-async function activate(p: Project, isDemo = false) {
+async function activate(p: Project, isDemo: boolean, expected?: Project) {
   await Promise.all((p.fonts ?? []).map(prepareFont))
+  // An edit during save, loading or font preparation still needs its own autosave.
+  const previous = current()
+  if (expected && previous.project !== expected) {
+    tell(t('项目已修改，请重新打开目标项目', 'Project changed. Open the target project again.'))
+    return false
+  }
   const assets = p.assets.map((a) => (a.file ? { ...a, src: URL.createObjectURL(a.file) } : a))
   origin = undefined
   update({
@@ -314,11 +338,14 @@ async function activate(p: Project, isDemo = false) {
     undo: [],
     redo: [],
   })
+  releaseMedia([previous.project, ...previous.undo, ...previous.redo])
+  return true
 }
 
 export async function openProject(target: Project | string, isDemo = false) {
   finishEdit()
   update({ playing: false })
+  const original = current().project
   await save(true)
   if (current().saveState === 'failed')
     return tell(
@@ -330,14 +357,7 @@ export async function openProject(target: Project | string, isDemo = false) {
   try {
     const p = typeof target === 'string' ? await loadProject(target) : target
     if (!p) throw new Error()
-    const s = current(),
-      urls = new Set(
-        [s.project, ...s.undo, ...s.redo].flatMap((p) =>
-          p.assets.filter((a) => a.file).map((a) => a.src),
-        ),
-      )
-    await activate(p, isDemo)
-    urls.forEach((url) => URL.revokeObjectURL(url))
+    if (!(await activate(p, isDemo, original))) return
     await save(true)
   } catch {
     tell(t('无法读取此项目', 'Could not open this project.'))

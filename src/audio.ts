@@ -27,18 +27,68 @@ export function gainAt(c: Clip, local: number) {
   return (Math.max(0, fade) * evaluateClip(c, local).volume) / 100
 }
 
+export const neutralSound = { low: 0, mid: 0, high: 0, pan: 0, highpass: false }
+
+// Preview, full mixes and individual clip exports share the same filter chain.
+export function soundStrip(ctx: BaseAudioContext, input: AudioNode, stereo = true) {
+  const cut = ctx.createBiquadFilter()
+  cut.type = 'highpass'
+  const low = ctx.createBiquadFilter()
+  low.type = 'lowshelf'
+  low.frequency.value = 180
+  const mid = ctx.createBiquadFilter()
+  mid.type = 'peaking'
+  mid.frequency.value = 1600
+  mid.Q.value = 0.75
+  const high = ctx.createBiquadFilter()
+  high.type = 'highshelf'
+  high.frequency.value = 6000
+  const pan = stereo ? ctx.createStereoPanner() : undefined
+  const output = ctx.createGain()
+  output.gain.value = 0
+  input.connect(cut).connect(low).connect(mid).connect(high)
+  if (pan) high.connect(pan).connect(output)
+  else high.connect(output)
+  return {
+    output,
+    setSound(s = neutralSound) {
+      cut.frequency.value = s.highpass ? 95 : 0
+      low.gain.value = s.low
+      mid.gain.value = s.mid
+      high.gain.value = s.high
+      if (pan) pan.pan.value = s.pan / 100
+    },
+    disconnect() {
+      for (const node of [input, cut, low, mid, high, pan, output]) node?.disconnect()
+    },
+  }
+}
+
+export function scheduleGain(gain: AudioParam, clip: Clip, when: number, local: number, span: number) {
+  if (!clip.keyframes?.length && !clip.fadeIn && !clip.fadeOut) {
+    gain.value = gainAt(clip, local)
+    return
+  }
+  const steps = Math.max(1, Math.ceil(span * 120))
+  const curve = Float32Array.from({ length: steps + 1 }, (_, i) =>
+    gainAt(clip, local + (span * i) / steps),
+  )
+  gain.setValueCurveAtTime(curve, when, span)
+}
+
 // Render only the chosen clip, keeping the source file untouched.
 export async function renderSound(buffer: AudioBuffer, c: Clip) {
   const samples = Math.max(1, Math.round(c.length * sampleRate))
-  const context = new OfflineAudioContext(Math.min(2, buffer.numberOfChannels), samples, sampleRate)
+  // Preserve mono unless a pan setting requires independent left and right channels.
+  const channels = c.sound?.pan ? 2 : Math.min(2, buffer.numberOfChannels)
+  const context = new OfflineAudioContext(channels, samples, sampleRate)
   const source = context.createBufferSource()
   source.buffer = buffer
   source.playbackRate.value = c.rate
-  const gain = context.createGain()
-  const steps = Math.ceil(c.length * 120)
-  const curve = Float32Array.from({ length: steps + 1 }, (_, i) => gainAt(c, (c.length * i) / steps))
-  gain.gain.setValueCurveAtTime(curve, 0, c.length)
-  source.connect(gain).connect(context.destination)
+  const strip = soundStrip(context, source, channels === 2)
+  strip.setSound(c.sound)
+  scheduleGain(strip.output.gain, c, 0, 0, c.length)
+  strip.output.connect(context.destination)
   source.start(0, c.offset)
   return context.startRendering()
 }
@@ -119,6 +169,7 @@ export function audioInsert(p: Project, asset: Asset, start: number, original?: 
       rate: original.rate,
       fadeIn: original.fadeIn,
       fadeOut: original.fadeOut,
+      sound: original.sound,
       keyframes: original.keyframes,
       easing: original.easing,
     }),

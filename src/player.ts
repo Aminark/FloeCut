@@ -2,6 +2,7 @@ import { current, seek, tell, update, useEditor } from './editor'
 import { dimensions, duration, inside, clamp, motionProgress, workRange, end } from './model'
 import type { Asset, Clip, Project } from './model'
 import { builtins } from './media'
+import { soundStrip } from './audio'
 import { availableFormats, exportVideo, type ExportFormat, type ExportMode } from './export'
 import {
   exportWebCodecs,
@@ -10,7 +11,6 @@ import {
   mixedWav,
   mixProjectAudio,
   probeOfflineFormats,
-  soundStrip,
 } from './webcodecs'
 import { encodeGif } from './gif'
 import { drawMedia } from './effects'
@@ -36,7 +36,7 @@ let resolution = 720
 let tickId = 0
 let rendering: { stopAt: number; offline: boolean; cancel: AbortController } | undefined
 export const textBounds = new Map<string, { x: number; y: number; w: number; h: number }>()
-export { neutralSound } from './webcodecs'
+export { neutralSound } from './audio'
 
 function channelStrip(source: HTMLMediaElement) {
   const { output, setSound, disconnect } = soundStrip(ctx, ctx.createMediaElementSource(source))

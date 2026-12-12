@@ -1,6 +1,16 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { copyProject } from '../src/backup'
-import { current, init, openProject, removeProject, save, update, useEditor } from '../src/editor'
+import {
+  commit,
+  current,
+  history,
+  init,
+  openProject,
+  removeProject,
+  save,
+  update,
+  useEditor,
+} from '../src/editor'
 import { makeFont } from '../src/fonts'
 import { blankProject, makeClip, sample, type Project } from '../src/model'
 import { deleteProject, loadProject, recentProjects, saveProject } from '../src/storage'
@@ -203,4 +213,48 @@ it('keeps the original inline project when media cannot be saved', async () => {
   await save(true)
   expect(current().saveState).toBe('saved')
   expect((edits.data.get(p.id) as Project).assets[0].file).toBeUndefined()
+})
+
+it('keeps edits made while switching projects and lets autosave finish', async () => {
+  const original = current().project
+  const target = copyProject(original)
+  const switching = openProject(target)
+  commit({ name: 'Latest edit' })
+  await switching
+  await vi.advanceTimersByTimeAsync(300)
+  expect(current().project.id).toBe(original.id)
+  expect(current().saveState).toBe('saved')
+  expect((await loadProject(original.id))?.name).toBe('Latest edit')
+  expect(await loadProject(target.id)).toBeUndefined()
+})
+
+it('releases media after discarding redo without revoking a shared URL', () => {
+  const kept = project()
+  update({ project: kept })
+  const extra = { ...kept.assets[0], id: 'extra', src: 'blob:extra' }
+  const revoke = vi.spyOn(URL, 'revokeObjectURL')
+  try {
+    commit({ assets: [...kept.assets, extra] })
+    history()
+    expect(revoke).not.toHaveBeenCalled()
+    commit({ name: 'New branch' })
+    expect(revoke.mock.calls).toEqual([[extra.src]])
+  } finally {
+    revoke.mockRestore()
+  }
+})
+
+it('releases removed media only when the last undo snapshot referencing it expires', () => {
+  const p = project()
+  update({ project: p })
+  const revoke = vi.spyOn(URL, 'revokeObjectURL')
+  try {
+    commit({ assets: [], clips: [] })
+    for (let i = 0; i < 59; i++) commit({ name: String(i) })
+    expect(revoke).not.toHaveBeenCalled()
+    commit({ name: 'One more edit' })
+    expect(revoke.mock.calls).toEqual([[p.assets[0].src]])
+  } finally {
+    revoke.mockRestore()
+  }
 })

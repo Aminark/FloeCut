@@ -70,6 +70,9 @@ export function formatSrt(cues: Cue[]): string {
       const end = Math.max(start + 1, Math.round((cue.start + cue.length) * 1000))
       const text = cue.text
         .trim()
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
         .replace(/\r\n?/g, '\n')
         .replace(/\n(?:[ \t]*\n)*/g, '\r\n')
       return [index + 1, timestamp(start) + ' --> ' + timestamp(end), text].join('\r\n')

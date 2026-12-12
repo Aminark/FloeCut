@@ -44,6 +44,15 @@ it('覆盖跨越原切点时，保留两边可见画面并清除被覆盖的转�
   expect(lane[2].transition).toBeUndefined()
   expect(end(lane.at(-1)!)).toBe(24)
 })
+it('覆盖或插入刚好抵达切点时，不因浮点误差移除相邻片段的淡入和转场', () => {
+  const { p, edit } = fixture()
+  const next = { ...p.clips[1], start: 0.3, fadeIn: 0.5 }
+  p.clips = [next]
+  const overwrite = sourceEdit(p, { ...edit, mode: '覆盖', at: 0.1, from: 0, to: 0.2 })
+  expect(overwrite.clips).toContainEqual(next)
+  const insert = sourceEdit(p, { ...edit, mode: '插入', at: 0.1 + 0.2 })
+  expect(insert.clips).toContainEqual({ ...next, start: 3.3 })
+})
 it('只给可替换且未锁定的片段换素材，并保留原有调色和时长', () => {
   const { p, edit } = fixture()
   edit.mode = '替换所选'

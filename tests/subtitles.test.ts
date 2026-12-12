@@ -38,6 +38,14 @@ describe('字幕导入', () => {
 })
 
 describe('SRT 导出', () => {
+  it('相邻字幕往返保留交界时间和正文中原样显示的标签、实体', () => {
+    const cues = [
+      { start: 0.125, length: 0.875, text: '请键入 <b> 和 </b>' },
+      { start: 1, length: 0.5, text: '字面量 &lt;、&amp; 和 <br> 符号' },
+    ]
+    expect(parseSubtitles(formatSrt(cues))).toEqual(cues)
+  })
+
   it('按起点排序并重新编号，毫秒进位可跨小时，保留原数组顺序', () => {
     const later = { start: 3599.9998, length: 1.2, text: '第二段' }
     const earlier = { start: 0.125, length: 0.875, text: '第一段\n中文' }

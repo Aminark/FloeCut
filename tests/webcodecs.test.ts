@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
+import { renderSound } from '../src/audio'
 import { current, update } from '../src/editor'
 import * as recorder from '../src/export'
 import { pose } from '../src/keyframes'
@@ -532,6 +533,31 @@ it('schedules the audible parts of overlapping video and audio clips using local
   ])
   expect(pans.mock.results[0].value.pan.value).toBe(-0.5)
   expect(pans.mock.results[1].value.pan.value).toBe(0)
+})
+
+it('keeps mono clip WAVs mono unless panned, and applies the same filters as the mix', async () => {
+  const filters = vi.fn(audioNode)
+  const pans = vi.fn(audioNode)
+  class Graph extends OfflineMix {
+    createBiquadFilter = filters
+    createStereoPanner = pans
+  }
+  vi.stubGlobal('OfflineAudioContext', Graph)
+  const input = { numberOfChannels: 1 } as AudioBuffer
+  const clip = makeClip('music', 0, 1, {
+    sound: { highpass: true, low: -2, mid: 3, high: 4, pan: 100 },
+  })
+  expect((await renderSound(input, clip)).numberOfChannels).toBe(2)
+  expect(pans.mock.results[0].value.pan.value).toBe(1)
+  expect(filters.mock.results.map((r) => r.value)).toMatchObject([
+    { type: 'highpass', frequency: { value: 95 } },
+    { type: 'lowshelf', gain: { value: -2 } },
+    { type: 'peaking', gain: { value: 3 } },
+    { type: 'highshelf', gain: { value: 4 } },
+  ])
+  const centered = { ...clip, sound: { ...clip.sound!, pan: 0 } }
+  expect((await renderSound(input, centered)).numberOfChannels).toBe(1)
+  expect(pans).toHaveBeenCalledOnce()
 })
 
 it('exports stereo WAV for the whole timeline or an exact range without starting the player', async () => {

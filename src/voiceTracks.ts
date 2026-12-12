@@ -1,5 +1,5 @@
 import { t } from './i18n'
-import { makeClip, uid, type Project, type Track, type Asset } from './model'
+import { clamp, makeClip, uid, type Project, type Track, type Asset } from './model'
 import { captionTrack, sentences, timeScript, type Line, type Span } from './scriptTiming'
 import { mixProjectAudio } from './webcodecs'
 
@@ -49,14 +49,15 @@ export function fitSpeech(lines: Line[], durations: number[]) {
   return lines.map((line, i) => {
     const available = lines[i + 1] ? lines[i + 1].start - line.start : line.length
     const seconds = durations[i]
-    const rate = Math.max(1, seconds / available)
-    if (!(available > 0 && Number.isFinite(seconds) && seconds > 0 && rate <= 4))
+    // Subtracting decimal cue times can leave a slot fractionally short at exactly 4×.
+    if (!(available > 0 && Number.isFinite(seconds) && seconds > 0 && seconds <= 4 * available + 1e-7))
       throw new Error(
         t(
           '第 ' + (i + 1) + ' 句配音放不下，请缩短文字或延长字幕。',
           'Voice line ' + (i + 1) + ' does not fit. Shorten the text or extend the caption.',
         ),
       )
+    const rate = clamp(seconds / available, 1, 4)
     return { start: line.start, rate, length: Math.min(available, seconds) }
   })
 }
