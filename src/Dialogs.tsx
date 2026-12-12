@@ -1,12 +1,13 @@
 import { t } from './i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, Check, Trash2, BookOpen } from 'lucide-react'
 import { commit, current, openProject, removeProject, useEditor } from './editor'
 import { dimensions, duration, blankProject, sample, timecode, workRange, type Project } from './model'
-import { availableFormats, type ExportFormat } from './export'
-import { hasProjectAudio, probeOfflineFormats, type OfflineFormats } from './webcodecs'
+import { availableFormats, videoBitrate, type ExportFormat } from './export'
+import { hasProjectAudio, probeOfflineFormats, videoFormats, type OfflineFormats } from './webcodecs'
 import { gifBudget } from './gif'
 import { renderFile } from './player'
+import { triggerDownload } from './download'
 import { Modal, Select, Tool } from './ui'
 import { notifyExportSuccess } from './StarPrompt'
 
@@ -200,10 +201,16 @@ function Export({ close }: Props) {
       active = false
     }
   }, [w, h, videoFps, quality])
-  const [recorder] = useState(availableFormats)
-  const formats: ExportFormat[] = (['mp4', 'webm'] as const).filter(
-    (f) => offline[f] || recorder.includes(f),
+  const recorder = useMemo(
+    () => availableFormats(w, h, videoFps, quality),
+    [w, h, videoFps, quality],
   )
+  const range = part && region ? region : { start: 0, end: duration(project) }
+  const needsAudio = hasProjectAudio(project, range)
+  const videos = videoFormats(offline, recorder, needsAudio)
+  // Keep the resolution picker accessible if the current settings exceed the device's limits.
+  const unsupported = !videos.formats.length && (videoSize !== 720 || videoFps !== 30 || quality !== 1)
+  const formats: ExportFormat[] = unsupported ? ['mp4'] : [...videos.formats]
   formats.push('gif', 'wav')
   const labels = {
     mp4: 'MP4',
@@ -211,15 +218,14 @@ function Export({ close }: Props) {
     gif: t('GIF 动图', 'Animated GIF'),
     wav: t('WAV · 仅导出音频', 'WAV · Audio only'),
   }
-  const format = choice && formats.includes(choice) ? choice : formats[0]
+  const format = choice && formats.includes(choice) ? choice : videos.preferred ?? formats[0]
   const gif = format === 'gif'
   const wav = format === 'wav'
   const video = !gif && !wav
   const config = video && offline[format]
   const recordable = video && recorder.includes(format)
-  const range = part && region ? region : { start: 0, end: duration(project) }
-  const silent = config && !config.audio && hasProjectAudio(project, range)
-  const fast = !!config && (!recordable || !silent)
+  const silent = video && videos.silent.includes(format)
+  const fast = !!config && (!recordable || !!config.audio || !needsAudio)
   const useRealtime = recordable && (!fast || realtime)
   const size = gif ? gifSize : videoSize
   const fps = gif ? gifFps : videoFps
@@ -256,10 +262,7 @@ function Export({ close }: Props) {
       if (ctrl.signal.aborted) return
       const src = URL.createObjectURL(blob)
       setUrl(src)
-      const a = document.createElement('a')
-      a.href = src
-      a.download = fileName
-      a.click()
+      triggerDownload(src, fileName)
       notifyExportSuccess()
     } catch (e) {
       if (!ctrl.signal.aborted) {
@@ -364,6 +367,8 @@ function Export({ close }: Props) {
               {formats.map((f) => (
                 <option key={f} value={f}>
                   {labels[f]}
+                  {(f === 'mp4' || f === 'webm') && videos.silent.includes(f) &&
+                    t(' · 无声', ' · Video only')}
                 </option>
               ))}
             </Select>
@@ -377,9 +382,9 @@ function Export({ close }: Props) {
                   value={size}
                   onChange={(e) => (gif ? setGifSize : setVideoSize)(+e.target.value)}
                 >
-                  {(gif ? [180, 270, 360] : [480, 720, 1080]).map((n) => (
+                  {(gif ? [180, 270, 360] : [480, 720, 1080, 1440, 2160]).map((n) => (
                     <option key={n} value={n}>
-                      {n}p　{dimensions(project.ratio, n).join(' × ')}
+                      {n}p{n === 1440 ? ' (2K)' : n === 2160 ? ' (4K)' : ''}　{dimensions(project.ratio, n).join(' × ')}
                     </option>
                   ))}
                 </Select>
@@ -418,6 +423,7 @@ function Export({ close }: Props) {
             <span>
               {t('时长', 'Duration')} {+total.toFixed(2)} {t('秒', 's')}
             </span>
+            {video && <span>{(videoBitrate(w, h, videoFps, quality) / 1e6).toFixed(1)} Mbps</span>}
             {wav ? (
               <span>{t('48 kHz · 16 位立体声', '48 kHz · 16-bit stereo')}</span>
             ) : (
@@ -445,6 +451,12 @@ function Export({ close }: Props) {
                 'GIF 无声循环播放，最长 30 秒。可在时间线上按 I 和 O 选取短片段。',
                 'GIFs loop silently and can last up to 30 seconds. Use I and O to select a short range.',
               )
+            ) : probing ? (
+              t('正在检测编码支持…', 'Checking encoder support…')
+            ) : unsupported ? (
+              <span className="danger">
+                {t('当前设备不支持此设置，请调低分辨率或帧率。', 'Lower the resolution or frame rate for this device.')}
+              </span>
             ) : useRealtime ? (
               <>
                 <strong>MediaRecorder</strong> ·{' '}
@@ -457,12 +469,13 @@ function Export({ close }: Props) {
               </>
             )}
           </p>
-          {silent && !useRealtime && (
-            <p className="danger">
-              {t(
-                '此浏览器只能导出无声视频。可另存 WAV 音频。',
-                'This browser can only export this format without sound. You can save the audio separately as WAV.',
-              )}
+          {silent && !probing && (
+            <p className="danger" role="alert">
+              {videos.silent.includes(videos.preferred)
+                ? t('此浏览器只能导出无声视频。可另存 WAV 音频。',
+                    'This browser can only export silent video. Save the audio separately as WAV.')
+                : t(`此格式无法保留声音。请改选 ${labels[videos.preferred]}，或另存 WAV 音频。`,
+                    `This format cannot include sound. Choose ${labels[videos.preferred]} or save the audio as WAV.`)}
             </p>
           )}
           {oversized && (
@@ -480,11 +493,11 @@ function Export({ close }: Props) {
             </button>
             <button
               className="primary"
-              disabled={!duration(current().project) || oversized || (video && probing)}
+              disabled={!duration(current().project) || oversized || (video && (probing || unsupported))}
               onClick={start}
             >
               <Download />
-              {t('开始导出', 'Start export')}
+              {silent ? t('导出无声视频', 'Export silent video') : t('开始导出', 'Start export')}
             </button>
           </footer>
         </>

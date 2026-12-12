@@ -5,6 +5,7 @@ import { commit, current, seek, selected, tell, useEditor } from './editor'
 import { makeClip, uid, dimensions } from './model'
 import type { Track } from './model'
 import { parseSubtitles, formatSrt } from './subtitles'
+import { triggerDownload } from './download'
 
 export function captionStyle() {
   const [w, h] = dimensions(current().project.ratio)
@@ -60,11 +61,9 @@ export function Captions() {
   function download() {
     const body = formatSrt(project.clips.filter((c) => c.track === track))
     if (!body) return tell(t('请先添加字幕', 'Add captions first'))
-    const link = document.createElement('a')
-    link.download = project.name + '.srt'
-    link.href = URL.createObjectURL(new Blob(['\uFEFF', body], { type: 'text/plain;charset=utf-8' }))
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    const href = URL.createObjectURL(new Blob(['\uFEFF', body], { type: 'text/plain;charset=utf-8' }))
+    triggerDownload(href, project.name + '.srt')
+    window.setTimeout(() => URL.revokeObjectURL(href), 30000)
   }
   return (
     <>

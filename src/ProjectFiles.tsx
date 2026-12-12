@@ -1,6 +1,7 @@
 import { t } from './i18n'
 import { Copy, FileDown, FileUp } from 'lucide-react'
 import { copyProject, createBackup, readBackup } from './backup'
+import { triggerDownload } from './download'
 import { current, openProject, tell, update, useEditor } from './editor'
 import type { Project } from './model'
 import { announceValueMoment } from './StarPrompt'
@@ -56,12 +57,10 @@ function chooseBackup() {
 
 function download(project: Project) {
   try {
-    const link = document.createElement('a')
-    link.download = project.name.replace(/[<>:"/\\|?*]/g, '-') + '.floecut'
-    link.href = URL.createObjectURL(createBackup(project))
-    link.click()
+    const href = URL.createObjectURL(createBackup(project))
+    triggerDownload(href, project.name + '.floecut')
     announceValueMoment()
-    window.setTimeout(() => URL.revokeObjectURL(link.href), 60000)
+    window.setTimeout(() => URL.revokeObjectURL(href), 60000)
   } catch (error) {
     tell(error instanceof Error ? error.message : t('项目备份失败，请重试', 'Backup failed. Try again.'))
   }

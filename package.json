@@ -14,7 +14,10 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "desktop:icons": "python scripts/generate-icons.py",
+    "desktop:dev": "npx --yes @tauri-apps/cli@^2 dev",
+    "desktop:build": "npx --yes @tauri-apps/cli@^2 build --bundles nsis"
   },
   "dependencies": {
     "@fontsource/caveat": "^5.3.1",

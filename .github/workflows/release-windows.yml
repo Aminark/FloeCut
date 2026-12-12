@@ -1,0 +1,146 @@
+name: Windows EXE Release (Rust)
+
+'on':
+  push:
+    branches: [main, master]
+    tags: ['v*']
+  pull_request:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Optional custom release tag (e.g. v0.4.0); leave blank for automatic versioning'
+        required: false
+        type: string
+      prerelease:
+        description: 'Mark GitHub Release as prerelease'
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build-windows-exe:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: '22.x'
+          cache: npm
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+          cache-on-failure: true
+
+      - name: Install frontend dependencies
+        run: npm ci
+
+      - name: Run web & script tests
+        run: npm test
+
+      - name: Resolve version & sync manifests
+        id: version
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: node scripts/resolve-release-version.mjs --sync
+
+      - name: Run Rust unit tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml
+
+      - name: Verify desktop icons
+        run: |
+          foreach ($icon in 'icon.ico', '32x32.png', '128x128.png', '128x128@2x.png', 'icon.png') {
+            $path = "src-tauri/icons/$icon"
+            if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+              throw "Missing required desktop icon: $path"
+            }
+          }
+
+      - name: Build Windows EXE & NSIS installer (Tauri v2)
+        env:
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL }}
+          VITE_REPO_URL: ${{ vars.VITE_REPO_URL || format('https://github.com/{0}', github.repository) }}
+          CI: true
+        run: npx --yes '@tauri-apps/cli@^2' build --bundles nsis --target x86_64-pc-windows-msvc
+
+      - name: Stage & verify release assets
+        id: stage
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+        run: >-
+          node scripts/stage-windows-release.mjs
+          --tag "$env:RELEASE_TAG" --version "$env:APP_VERSION"
+          --target-dir "src-tauri/target/x86_64-pc-windows-msvc/release"
+          --out-dir "release-assets" --min-bytes 1048576
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: floecut-${{ steps.version.outputs.release_tag }}-windows-x64
+          path: |
+            release-assets/*.exe
+            release-assets/SHA256SUMS.txt
+          retention-days: 14
+          if-no-files-found: error
+
+      - name: Publish GitHub Release
+        if: steps.version.outputs.should_publish == 'true' && github.event_name != 'pull_request'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.release_tag }}
+          target_commitish: ${{ github.sha }}
+          name: FloeCut ${{ steps.version.outputs.release_tag }}
+          body_path: release-assets/RELEASE_NOTES.md
+          generate_release_notes: true
+          prerelease: ${{ steps.version.outputs.is_prerelease == 'true' }}
+          make_latest: ${{ steps.version.outputs.make_latest }}
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/*.exe
+            release-assets/SHA256SUMS.txt
+
+      - name: Write job summary
+        if: ${{ !cancelled() && steps.stage.outcome == 'success' }}
+        env:
+          RELEASE_TAG: ${{ steps.version.outputs.release_tag }}
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+        run: |
+          $summary = @(
+            '## FloeCut Windows x64'
+            ''
+            '| Build | Value |'
+            '| --- | --- |'
+            '| Tag | `{0}` |' -f $env:RELEASE_TAG
+            '| App version | `{0}` |' -f $env:APP_VERSION
+            foreach ($file in Get-ChildItem -LiteralPath 'release-assets' -Filter '*.exe' -File | Sort-Object Name) {
+              '| Executable | `{0}` |' -f $file.Name
+            }
+            '| Checksums | `SHA256SUMS.txt` |'
+          )
+          Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY -Value $summary -Encoding utf8

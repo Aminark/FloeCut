@@ -134,6 +134,17 @@ VITE_SITE_URL=https://aminark.github.io/FloeCut/
 
 The [GitHub Pages workflow](./.github/workflows/ci.yml) runs verification by default. To publish, select **GitHub Actions** in Pages settings, set the two URLs as repository Actions variables and add `ENABLE_PAGES=true`. Push to the default branch or run the workflow manually on that branch. The workflow uses the current GitHub repository when `VITE_REPO_URL` is unset.
 
+### Windows desktop app (Rust / Tauri v2)
+
+Download the Windows x64 app from [GitHub Releases](https://github.com/Aminark/FloeCut/releases). Each release includes `SHA256SUMS.txt` so you can verify your download.
+
+- **Portable** `FloeCut-*-windows-x64-portable.exe` is a single file. Double-click to run it without installing.
+- **Installer** `FloeCut-*-windows-x64-setup.exe` offers an NSIS setup wizard in English and Chinese. No administrator rights are required.
+
+On every push to `main` or `master`, or when you push a `v*` tag, the [GitHub Actions workflow](./.github/workflows/release-windows.yml) runs the tests, builds and packages both `.exe` files with Rust and Tauri v2, then publishes a new release on GitHub Releases.
+
+To build from source on Windows, use Node.js 22+ (22.12+ for Vite) and stable Rust. Run `npm ci` in the project directory, then `npm run desktop:dev` to start the app in development mode or `npm run desktop:build` to build the app and NSIS installer.
+
 ## Contributing
 
 FloeCut uses React, TypeScript, Vite and Zustand. Start with the [timeline model](./src/model.ts), [edit history](./src/editor.ts) or [preview and export pipeline](./src/player.ts). Bug reports, guide improvements and patches are welcome in English or Chinese. The sample project can help reproduce problems without sharing private footage.

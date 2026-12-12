@@ -5,6 +5,7 @@ import { addMedia, commit, current, tell, update, useEditor } from './editor'
 import { importFile } from './media'
 import { timecode } from './model'
 import { pause } from './player'
+import { triggerDownload } from './download'
 import './screen.css'
 
 type Capture = {
@@ -58,11 +59,9 @@ async function addRecording(file: File, projectId: string) {
     }
   } catch {
     // Keep the recording available even when the browser cannot decode its own output.
-    const a = document.createElement('a')
-    a.download = file.name
-    a.href = URL.createObjectURL(file)
-    a.click()
-    window.setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+    const href = URL.createObjectURL(file)
+    triggerDownload(href, file.name)
+    window.setTimeout(() => URL.revokeObjectURL(href), 30000)
     tell(
       t(
         '录屏无法加入当前项目，已尝试下载原文件',

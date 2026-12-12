@@ -59,6 +59,16 @@ Vitest runs once. The build checks TypeScript and writes the static site to `dis
 
 Set `VITE_SITE_URL` to the complete public URL including the project path. Override `VITE_REPO_URL` if the GitHub link should point elsewhere. CI defaults to the repository running the workflow. Both values are public. Push to the default branch or run CI there manually to deploy the verified `dist/` artifact. Pull requests never deploy.
 
+## Windows desktop builds and releases
+
+[`src-tauri/`](./src-tauri/) contains the Rust shell that runs the editor in WebView2 with Tauri v2. On Windows with stable Rust, run `npm run desktop:dev` after `npm ci` to test the app or `npm run desktop:build` to build the executable and NSIS installer.
+
+- `scripts/generate-icons.py` regenerates the desktop icons in `src-tauri/icons/`. Run it with `npm run desktop:icons`.
+- `scripts/resolve-release-version.mjs` determines the version for the Windows build and release.
+- `scripts/stage-windows-release.mjs` prepares the portable app, installer and `SHA256SUMS.txt` in `release-assets/`.
+
+The [Windows release workflow](./.github/workflows/release-windows.yml) runs tests, builds both executables and publishes them to [GitHub Releases](https://github.com/Aminark/FloeCut/releases) on pushes to `main` or `master`, on `v*` tag pushes and on manual runs (`workflow_dispatch`). Pull requests run the checks and build without publishing.
+
 ## 中文速览
 
 欢迎用中文提问、改指南、补测试或提交代码。[路线图](./ROADMAP.md)里有适合第一次参与的小任务。
@@ -68,3 +78,4 @@ Set `VITE_SITE_URL` to the complete public URL including the project path. Overr
 3. 一次拖动用 `beginEdit()` 和 `finishEdit()` 合并为一次撤销。用 `t('导出', 'Export')` 这样的写法在渲染时生成界面文案。项目里保存稳定的枚举 ID，兼容旧值，保留用户原文。
 4. 在 `tests/` 用 Vitest 覆盖正常操作和边界情况。可参考[双语界面测试](./tests/localized-ui.test.tsx)，每个用例结束后恢复语言和编辑器状态。提交前运行 `npm test` 和 `npm run build`。请写明验证步骤，界面改动附示例项目的截图或录屏。请勿上传私人素材或项目备份。
 5. 本地开发和测试无需配置环境变量。要发布到 GitHub Pages，在仓库的 Pages 设置中选择 GitHub Actions，设置仓库变量 `ENABLE_PAGES=true`。可用 `VITE_SITE_URL` 指定含项目路径的完整网址，用 `VITE_REPO_URL` 覆盖当前仓库链接。只有在默认分支推送或手动运行 CI 并通过验证后才会发布。
+6. Windows 桌面端的 Rust 外壳在 `src-tauri/`。安装 Rust stable 后，用 `npm run desktop:dev` 调试，`npm run desktop:build` 打包。[Windows 发布工作流](./.github/workflows/release-windows.yml)在推送到 `main` 或 `master`、推送 `v*` 标签或手动运行时自动测试、构建并发布到 GitHub Releases。拉取请求只做测试和构建。

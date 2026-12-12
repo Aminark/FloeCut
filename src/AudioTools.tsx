@@ -6,6 +6,7 @@ import { duration, timecode, type Clip } from './model'
 import { importFile } from './media'
 import { pause, playPause } from './player'
 import { audioInsert, decodeSound, peakVolume, renderSound, wavFile } from './audio'
+import { triggerDownload } from './download'
 import './audio.css'
 
 type Task = 'detach' | 'wav' | 'normalize'
@@ -32,11 +33,9 @@ async function processAudio(task: Task, id: string) {
     if (task === 'wav') {
       const output = await renderSound(source, original)
       const file = wavFile(output, name + t('-片段', '-clip'))
-      const a = document.createElement('a')
-      a.href = URL.createObjectURL(file)
-      a.download = file.name
-      a.click()
-      window.setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+      const href = URL.createObjectURL(file)
+      triggerDownload(href, file.name)
+      window.setTimeout(() => URL.revokeObjectURL(href), 30000)
     } else if (task === 'normalize') {
       const volume = peakVolume(source, original)
       const high = Math.max(0, ...(original.keyframes ?? []).map((k) => k.volume))

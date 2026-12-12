@@ -12,6 +12,7 @@ import {
 } from './editor'
 import { clamp, duration, end, frame, makeClip, place, split, timecode, uid, workRange } from './model'
 import { grabStill } from './player'
+import { triggerDownload } from './download'
 import { importFile } from './media'
 import { evaluateClip } from './keyframes'
 
@@ -101,11 +102,9 @@ export async function snapshot() {
   if (current().exporting || !duration(current().project)) return
   try {
     const name = current().project.name + '-' + timecode(current().time).replaceAll(':', '-') + '.png'
-    const link = document.createElement('a')
-    link.href = URL.createObjectURL(await grabStill())
-    link.download = name
-    link.click()
-    window.setTimeout(() => URL.revokeObjectURL(link.href), 30000)
+    const href = URL.createObjectURL(await grabStill())
+    triggerDownload(href, name)
+    window.setTimeout(() => URL.revokeObjectURL(href), 30000)
   } catch (e) {
     tell(e instanceof Error ? e.message : t('截图失败', 'Could not save snapshot'))
   }

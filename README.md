@@ -134,6 +134,17 @@ VITE_SITE_URL=https://aminark.github.io/FloeCut/
 
 [GitHub Pages 工作流](./.github/workflows/ci.yml)默认只做验证。要发布，在 Pages 设置中选择 **GitHub Actions**，在仓库的 Actions 变量中设置上述两项并添加 `ENABLE_PAGES=true`，再推送到默认分支或在该分支手动运行工作流。工作流未配置 `VITE_REPO_URL` 时会自动使用当前仓库地址。
 
+### Windows 桌面客户端（Rust / Tauri v2）
+
+在 [GitHub Releases](https://github.com/Aminark/FloeCut/releases) 下载 Windows x64 桌面版。每个版本都附带 `SHA256SUMS.txt`，可用来校验下载的文件。
+
+- **绿色便携版** `FloeCut-*-windows-x64-portable.exe` 是单个文件，双击即用，免安装。
+- **安装版** `FloeCut-*-windows-x64-setup.exe` 提供中英文 NSIS 安装向导，无需管理员权限。
+
+每次向 `main` 或 `master` 推送代码，或推送 `v*` 标签时，[GitHub Actions 工作流](./.github/workflows/release-windows.yml)会自动运行测试，用 Rust 和 Tauri v2 编译打包两个 `.exe` 文件，再将新版本发布到 GitHub Releases。
+
+在 Windows 上从源码运行需要 Node.js 22+（Vite 需要 22.12+）和 Rust stable。在项目目录运行 `npm ci` 后，用 `npm run desktop:dev` 启动开发版，或用 `npm run desktop:build` 构建应用和 NSIS 安装包。
+
 ## 参与开发
 
 浮剪使用 React、TypeScript、Vite 和 Zustand。[时间线模型](./src/model.ts)、[编辑与撤销](./src/editor.ts)、[预览与导出](./src/player.ts)是了解代码的好起点。欢迎用中文或英文报告问题、改进指南或提交补丁。复现问题时，可以用内置样片替代私人视频。
