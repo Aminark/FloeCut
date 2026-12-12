@@ -284,7 +284,7 @@ it('advances the GIF source window on demand and omits audio', async () => {
   vi.mocked(encodeGif).mockImplementationOnce(async (_, __, ___, ____, render) => {
     expect(loaded()).toHaveLength(1)
     await render(8.5)
-    expect(loaded().map((el) => el.currentTime)).toEqual([8.5])
+    expect(loaded().map((el) => el.currentTime)).toEqual([8.501])
     return new Blob()
   })
   await renderFile('gif', 360, new AbortController().signal, vi.fn())

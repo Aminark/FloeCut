@@ -1,5 +1,5 @@
 import { decodeSound, gainAt, wavFile } from './audio'
-import { videoBitrate, type Format } from './export'
+import { avcLevel, videoBitrate, type Format } from './export'
 import { t } from './i18n'
 import { end, type Clip, type Project } from './model'
 
@@ -7,9 +7,26 @@ type Range = { start: number; end: number }
 type Config = { video: VideoEncoderConfig; audio?: AudioEncoderConfig }
 export type OfflineFormats = Partial<Record<Format, Config>>
 const stereo = { numberOfChannels: 2, sampleRate: 48000 }
-const codecs = {
-  mp4: ['avc1.640028', 'avc1.4d0028', 'avc1.420028'],
-  webm: ['vp09.00.10.08', 'vp8'],
+
+// VP9 levels use pixels per picture, luma samples per second and average bitrate.
+function vp9Level(pixels: number, fps: number, bitrate: number) {
+  const rate = pixels * fps
+  if (pixels <= 983040 && rate <= 36864000 && bitrate <= 12_000_000) return 31
+  if (pixels <= 2228224 && rate <= 83558400 && bitrate <= 18_000_000) return 40
+  if (pixels <= 2228224 && rate <= 160432128 && bitrate <= 30_000_000) return 41
+  if (pixels <= 8912896 && rate <= 311951360 && bitrate <= 60_000_000) return 50
+  if (pixels <= 8912896 && rate <= 588251136) return 51
+  return 60
+}
+
+export function videoFormats(offline: OfflineFormats, recorder: Format[], needsAudio: boolean) {
+  const formats = (['mp4', 'webm'] as const).filter((f) => offline[f] || recorder.includes(f))
+  const withSound = (f: Format) => !!offline[f]?.audio || recorder.includes(f)
+  // Prefer offline encoding with sound, then real-time recording. Keep any explicit user choice.
+  const preferred = needsAudio
+    ? (formats.find((f) => offline[f]?.audio) ?? formats.find(withSound) ?? formats[0])
+    : formats[0]
+  return { formats, preferred, silent: formats.filter((f) => needsAudio && !withSound(f)) }
 }
 
 const probes = new Map<string, Promise<OfflineFormats>>()
@@ -44,6 +61,11 @@ export function probeOfflineFormats(
   const cached = probes.get(key)
   if (cached) return cached
   const bitrate = videoBitrate(width, height, fps, quality)
+  const level = avcLevel(width, height, fps, bitrate)
+  const codecs = {
+    mp4: ['6400', '4d00', '4200'].map((profile) => 'avc1.' + profile + level),
+    webm: [`vp09.00.${vp9Level(width * height, fps, bitrate)}.08`, 'vp8'],
+  }
   async function probe(format: Format): Promise<Config | undefined> {
     for (const codec of codecs[format]) {
       const video: VideoEncoderConfig = {
@@ -225,6 +247,68 @@ async function createMuxer(format: Format, config: VideoEncoderConfig, audio: bo
   })
 }
 
+// Some Windows Firefox encoders duplicate both NAL headers in avcC even
+// though the keyframe itself is valid. Match only that single-SPS/PPS layout.
+function avcMetadata(meta?: EncodedVideoChunkMetadata): EncodedVideoChunkMetadata | undefined {
+  const config = meta?.decoderConfig
+  const description = config?.description
+  if (!description) return meta
+  const bytes = ArrayBuffer.isView(description)
+    ? new Uint8Array(description.buffer, description.byteOffset, description.byteLength)
+    : new Uint8Array(description)
+  if (bytes.length < 19 || bytes[0] !== 1 || (bytes[5] & 31) !== 1) return meta
+  if (
+    bytes[8] !== 0x67 ||
+    bytes[9] !== 0x67 ||
+    !bytes.subarray(1, 4).every((b, i) => bytes[10 + i] === b)
+  )
+    return meta
+  const spsSize = bytes[6] * 256 + bytes[7]
+  const pps = 8 + spsSize
+  if (spsSize < 6 || bytes[pps] !== 1 || bytes[pps + 3] !== 0x68 || bytes[pps + 4] !== 0x68) return meta
+  const ppsSize = bytes[pps + 1] * 256 + bytes[pps + 2]
+  if (ppsSize < 3 || pps + 3 + ppsSize > bytes.length) return meta
+  const fixed = new Uint8Array(bytes.length - 2)
+  fixed.set(bytes.subarray(0, 8))
+  fixed.set(bytes.subarray(9, pps + 3), 8)
+  fixed.set(bytes.subarray(pps + 4), pps + 2)
+  fixed[4] |= 0xfc
+  fixed[5] |= 0xe0
+  const view = new DataView(fixed.buffer)
+  view.setUint16(6, spsSize - 1)
+  view.setUint16(pps, ppsSize - 1)
+  return { ...meta, decoderConfig: { ...config, description: fixed } }
+}
+
+// mp4-muxer 5 stores two's-complement composition offsets in a version 0
+// (unsigned) ctts box. B-frames need the signed version 1 interpretation.
+// Walk container boundaries only, skipping the potentially very large mdat.
+function markSignedOffsets(buffer: ArrayBuffer) {
+  const data = new DataView(buffer)
+  const path = ['moov', 'trak', 'mdia', 'minf', 'stbl', 'ctts']
+  function visit(start: number, end: number, depth: number): boolean {
+    for (let i = start; i + 8 <= end;) {
+      const size = data.getUint32(i)
+      const header = size === 1 ? 16 : 8
+      if (i + header > end) return false
+      const length = size === 1 ? Number(data.getBigUint64(i + 8)) : size
+      if (length < header || i + length > end) return false
+      const type = String.fromCharCode(...new Uint8Array(buffer, i + 4, 4))
+      if (type === path[depth]) {
+        if (type === 'ctts') {
+          data.setUint8(i + header, 1)
+          return true
+        }
+        if (visit(i + header, i + length, depth + 1)) return true
+      }
+      i += length
+    }
+    return false
+  }
+  if (!visit(0, buffer.byteLength, 0))
+    throw new Error(t('无法写入视频帧时间，请尝试 WebM。', 'Cannot write frame timing. Try WebM.'))
+}
+
 async function waitForCapacity(encoder: VideoEncoder | AudioEncoder, signal: AbortSignal) {
   while (encoder.encodeQueueSize > 8) {
     signal.throwIfAborted()
@@ -297,14 +381,26 @@ export async function exportWebCodecs(options: OfflineOptions): Promise<Blob> {
   let video: VideoEncoder | undefined
   let audio: AudioEncoder | undefined
   let written = 0
+  let signedOffsets = false
+  const tick = (i: number) => Math.round(Math.min(i / fps, seconds) * 1e6)
   try {
     signal.throwIfAborted()
+    let firstVideoTimestamp: number | undefined
     video = new VideoEncoder({
       error,
       output(chunk, metadata) {
         if (signal.aborted) return
         try {
-          muxer.addVideoChunk(chunk, metadata)
+          // Some Firefox encoders shift even a zero-based input by one frame.
+          firstVideoTimestamp ??= chunk.timestamp
+          const pts = chunk.timestamp - firstVideoTimestamp
+          if (format === 'mp4') {
+            // H.264 B-frames arrive in decode order, with presentation times
+            // that can go backwards. Our constant-rate decode clock never does.
+            const offset = pts - tick(written)
+            if (offset < -0.5e6 / fps) signedOffsets = true
+            muxer.addVideoChunk(chunk, avcMetadata(metadata), pts, offset)
+          } else muxer.addVideoChunk(chunk, metadata, pts)
           onProgress(Math.min(++written / count, 0.99))
         } catch (e) {
           error(e)
@@ -331,7 +427,6 @@ export async function exportWebCodecs(options: OfflineOptions): Promise<Blob> {
     }
     const keyInterval = Math.max(1, Math.round(fps * 2))
     const chunkSize = format === 'mp4' ? 1024 : 960
-    const tick = (i: number) => Math.round(Math.min(i / fps, seconds) * 1e6)
     let offset = 0
     for (let i = 0; i < count; i++) {
       await waitForCapacity(video, signal)
@@ -360,6 +455,7 @@ export async function exportWebCodecs(options: OfflineOptions): Promise<Blob> {
     if (written !== count) throw new Error(t('视频编码未完成', 'Video encoding did not finish.'))
     muxer.finalize()
     const bytes = muxer.target.buffer
+    if (signedOffsets) markSignedOffsets(bytes)
     if (format === 'webm') {
       // webm-muxer 5 writes the start of the last packet as the segment duration.
       const header = String.fromCharCode(...new Uint8Array(bytes, 0, Math.min(bytes.byteLength, 1024)))

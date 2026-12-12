@@ -151,12 +151,17 @@ function align(entry: Entry, c: Clip, time: number, playing: boolean, muted = fa
     el.pause()
   }
   // Hold the outgoing shot on its final frame without playing trimmed audio.
-  const position =
-    c.offset + (time >= end(c) ? Math.max(0, c.length * c.rate - 1 / 30) : Math.max(0, local) * c.rate)
-  const tolerance = running ? (el.paused ? 1 / 30 : 0.16) : rendering?.offline ? 0 : 0.001
+  const span = c.length * c.rate
+  const offset = time >= end(c) ? Math.max(0, span - 1 / 30) : Math.max(0, local) * c.rate
+  const offline = rendering?.offline && entry.visible && el instanceof HTMLVideoElement
+  // A seek exactly on a frame boundary can round down to the preceding frame.
+  // Move the source seek just inside it without changing animation or output timestamps.
+  const inset = offline ? Math.min(0.001, Math.max(0, span - offset) / 2) : 0
+  const position = c.offset + offset + inset
+  const tolerance = running ? (el.paused ? 1 / 30 : 0.16) : 0.001
   if (
     entry.position !== position &&
-    (el.seeking ? !running : Math.abs(el.currentTime - position) > tolerance)
+    (offline || (el.seeking ? !running : Math.abs(el.currentTime - position) > tolerance))
   )
     el.currentTime = position
   entry.position = running ? undefined : position
@@ -550,7 +555,7 @@ export async function renderFile(
       const [w, h] = dimensions(project.ratio, size)
       const config = (await interruptible(probeOfflineFormats(w, h, fps, quality), task))[format]
       task.throwIfAborted()
-      fallback = !!config && mode === 'auto' && availableFormats().includes(format)
+      fallback = !!config && mode === 'auto' && availableFormats(w, h, fps, quality).includes(format)
       offline = !!config && (!!config.audio || !fallback || !hasProjectAudio(project, interval))
       if (!offline && mode === 'offline')
         throw new Error(

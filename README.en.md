@@ -12,7 +12,7 @@ No install, no sign-up. Your footage never leaves your device. Export watermark-
 ![Pure browser with WebCodecs](https://img.shields.io/badge/Pure%20Browser-WebCodecs-434d59?style=flat-square&labelColor=292f38)
 ![Zero backend](https://img.shields.io/badge/Zero-Backend-434d59?style=flat-square&labelColor=292f38)
 [![Chinese and English](https://img.shields.io/badge/中文-English-434d59?style=flat-square&labelColor=292f38)](./README.md)
-![About 170 KB of gzipped entry JavaScript](https://img.shields.io/badge/JS%20gzip-~170%20KB-434d59?style=flat-square&labelColor=292f38)
+![About 183 KB of gzipped entry JavaScript](https://img.shields.io/badge/JS%20gzip-~183%20KB-434d59?style=flat-square&labelColor=292f38)
 
 [Live demo](https://aminark.github.io/FloeCut/) · [24-second sample](./docs/california.mp4) · [Quick start](#quick-start) · [Features by scenario](#features-by-scenario) · [FAQ](#faq) · [Contributing](./CONTRIBUTING.md) · [Roadmap](./ROADMAP.md) · [简体中文](./README.md)
 
@@ -65,6 +65,13 @@ Press `Ctrl+K` (`⌘K` on Mac) to search for a command. Try “silence”, “be
 | Change shots on the beat | In **Quick cut → Sync to beats**, detect beats or enter a BPM. Add markers, split a video track or sync photo durations to the music. |
 | Time a script | In **Text → Script to captions**, paste your own script. Time lines by text length, equal intervals, speech pauses or manual taps. Pause detection estimates timing only. |
 | Edit existing captions | Import SRT or WebVTT, replace words, copy styles and shift the whole track. Burn captions into the video or download a separate SRT. |
+| Transcribe speech | In **Text → Transcribe**, choose a clip, the in/out range or the mix. Review the text and add a new caption track. |
+| Create bilingual captions | In **Text → Translate**, check the track, target language and service URL. Review the translation before adding it on a separate track. |
+| Dub the translation | In **Text → Dub**, choose the translated track, service and voice. Listen to individual lines and add an editable voice track. Mute the original audio if needed. |
+
+Local transcription loads a roughly 22 MB runtime and 44 MB multilingual Whisper Tiny model on demand. Audio stays on your device. The model comes from Hugging Face by default. Set `VITE_WHISPER_HOST` to use a compatible mirror. Check names, spelling and timing.
+
+Translation and dubbing are optional. Start compatible local services (the examples use ports 11434 and 8880) or enter a trusted HTTPS base URL including `/v1`. Translation uses `/chat/completions` and dubbing uses `/audio/speech` with WAV output. Allow requests from the editor origin. Clicking **Send** shares the selected captions and request settings with the service, which may charge fees. Keys stay in the dialog and are excluded from projects and backups. Long recordings speed up to fit. Review the timeline and disclose AI-generated narration when you share a video.
 
 ### Adjust color, remove a green screen or add picture-in-picture
 
@@ -79,7 +86,7 @@ Press `Ctrl+K` (`⌘K` on Mac) to search for a command. Try “silence”, “be
 
 | File | Where to get it |
 | --- | --- |
-| MP4 / WebM video | **Export** offers 480p, 720p or 1080p at a target of 24, 25, 30 or 60 fps. Formats depend on browser support. |
+| MP4 / WebM video | **Export** offers 480p, 720p, 1080p, 1440p (2K) and 2160p (4K) at 24, 25, 30 or 60 fps. A 16:9 4K canvas renders at 3840 × 2160. Support depends on the browser and device. |
 | Animated GIF / PNG cover | Set a range with `I` and `O` and export a silent looping GIF of up to 30 seconds. Larger frames or higher frame rates can shorten that limit. Use `Shift+P` to save the current frame as PNG. |
 | Full-mix WAV | Choose **Export → WAV · Audio only** to mix audible video sound, narration and music from the full timeline or a range into one 48 kHz, 16-bit stereo file. For an individual clip, use its **Audio → Export WAV** control. |
 | Editable project | Open the project name menu and choose **Download backup**. On another computer, choose **Restore backup** in the same menu to open a separate project. |
@@ -99,7 +106,7 @@ You can switch modes when both are available. Short projects in a desktop browse
 
 **Can I edit offline? Will my drafts be safe?**
 
-You can keep editing offline after the editor and required resources load. Reloading the page, using a new export format or loading sample media may still require access to the site. A local static server works without internet access. The ~170 KB badge refers to the gzipped JavaScript entry bundle, excluding fonts, sample media and on-demand export modules.
+You can keep editing offline after the editor and required resources load. Reloading, first-time transcription or export, and loading sample media can require network access. The ~183 KB badge refers to the gzipped JavaScript entry bundle, excluding fonts, sample media and on-demand export and speech modules.
 
 The editor autosaves projects in IndexedDB for the current site and browser. Drafts won’t sync across browsers or sites, and clearing site data can erase them. Keep original files and download regular `.floecut` backups. Each backup includes **all imported media and fonts**, even unused files. Check the contents before sharing. The app supplies built-in assets. Undo history lasts for the current session.
 

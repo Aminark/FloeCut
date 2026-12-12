@@ -5,6 +5,7 @@ export default defineConfig(({ mode }) => {
   const { VITE_SITE_URL } = loadEnv(mode, '.')
   return {
     base: './',
+    worker: { format: 'es' },
     plugins: [
       react(),
       {

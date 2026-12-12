@@ -5,7 +5,21 @@ export type ExportFormat = Format | 'gif' | 'wav'
 export type ExportMode = 'auto' | 'offline' | 'realtime'
 
 export function videoBitrate(width: number, height: number, fps: number, quality = 1) {
-  return Math.round(Math.max(1_500_000, width * height * fps * 0.18) * quality)
+  // Keep 4K60 high quality within the 120 Mbps ceiling of VP9 level 5.1.
+  return Math.min(120_000_000, Math.round(Math.max(1_500_000, width * height * fps * 0.18) * quality))
+}
+
+// H.264 Annex A uses 16×16 macroblocks. The codec string encodes level_idc in hex.
+// Include the 21:9 canvas, whose long side can exceed 4096 pixels at 2160p.
+export function avcLevel(width: number, height: number, fps: number, bitrate: number) {
+  const blocks = Math.ceil(width / 16) * Math.ceil(height / 16)
+  const rate = blocks * fps
+  if (blocks <= 8192 && rate <= 245760 && bitrate <= 20_000_000) return '28' // 4.0
+  if (blocks <= 8704 && rate <= 522240 && bitrate <= 50_000_000) return '2a' // 4.2
+  if (blocks <= 22080 && rate <= 589824) return '32' // 5.0
+  if (blocks <= 36864 && rate <= 983040) return '33' // 5.1
+  if (blocks <= 36864 && rate <= 2073600) return '34' // 5.2
+  return '3c' // 6.0
 }
 
 interface ExportOptions {
@@ -21,12 +35,7 @@ interface ExportOptions {
   stop: () => void
 }
 
-const types = {
-  mp4: ['video/mp4;codecs=avc1.420028,mp4a.40.2', 'video/mp4'],
-  webm: ['video/webm;codecs=vp8,opus', 'video/webm'],
-}
-
-function recordingType(format: Format) {
+function recordingType(format: Format, width: number, height: number, fps: number, quality?: number) {
   if (
     typeof MediaRecorder === 'undefined' ||
     typeof MediaRecorder.isTypeSupported !== 'function' ||
@@ -34,11 +43,16 @@ function recordingType(format: Format) {
     !HTMLCanvasElement.prototype.captureStream
   )
     return
-  return types[format].find((type) => MediaRecorder.isTypeSupported(type))
+  const level = avcLevel(width, height, fps, videoBitrate(width, height, fps, quality))
+  const types =
+    format === 'mp4'
+      ? [`video/mp4;codecs=avc1.4200${level},mp4a.40.2`, 'video/mp4']
+      : ['video/webm;codecs=vp8,opus', 'video/webm']
+  return types.find((type) => MediaRecorder.isTypeSupported(type))
 }
 
-export function availableFormats(): Format[] {
-  return (Object.keys(types) as Format[]).filter(recordingType)
+export function availableFormats(width = 1280, height = 720, fps = 30, quality = 1): Format[] {
+  return (['mp4', 'webm'] as const).filter((f) => recordingType(f, width, height, fps, quality))
 }
 
 // MediaRecorder 写入流式 WebM。只补已知的毫秒时间基，保留原始音视频块。
@@ -72,7 +86,7 @@ async function finalizeWebM(blob: Blob, milliseconds: number) {
 export async function exportVideo(options: ExportOptions): Promise<Blob> {
   const { canvas, audio, duration, fps, format, signal, onProgress, start, stop } = options
   signal.throwIfAborted()
-  const mimeType = recordingType(format)
+  const mimeType = recordingType(format, canvas.width, canvas.height, fps, options.quality)
   if (!mimeType)
     throw new Error(t('当前浏览器不支持该导出格式', 'This browser does not support this export format.'))
   if (!Number.isFinite(duration) || duration <= 0)

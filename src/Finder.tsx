@@ -28,6 +28,14 @@ const topics = (): Topic[] => [
   ],
   ['文稿配字幕', 'Time a script', '粘贴断句口播时间轴打点文字字幕 script captions', { library: 'text' }],
   [
+    '本地听写',
+    'Transcribe locally',
+    '自动字幕 语音识别 whisper speech to text ASR',
+    { library: 'text' },
+  ],
+  ['字幕翻译', 'Translate captions', '翻译 双语字幕 translate subtitles', { library: 'text' }],
+  ['自动配音', 'Dub captions', '文字转语音 合成音轨 TTS voice dubbing', { library: 'text' }],
+  [
     '局部马赛克',
     'Mosaic',
     '打码遮挡隐私模糊像素 pixelate redact blur',
@@ -62,7 +70,7 @@ const topics = (): Topic[] => [
   [
     '导出视频或 GIF',
     'Export video or GIF',
-    '无水印动图帧率画质保存下载mp4 webm export',
+    '无水印动图帧率画质保存下载mp4 webm 2K 4K 1440p 2160p export',
     { dialog: 'export' },
   ],
   [

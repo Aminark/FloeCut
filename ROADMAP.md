@@ -12,7 +12,9 @@ The aim is to finish a short video in one browser tab, with your media on your d
 | Compose · 画面 | Select, scale, rotate and snap layers on the canvas. Apply chroma key, masks, mosaic and graphic overlays. / 在画布上缩放、旋转和吸附对齐，添加抠像、蒙版、马赛克和图形标注。 |
 | Record · 录制 | Record a screen and add voice-over at the playhead. / 录制屏幕，在播放头位置录旁白。 |
 | Time the cut · 节奏 | Remove silence, sync cuts to beats and duck music under speech with volume keyframes. / 剪掉静音、音乐卡点，用音量关键帧自动压低配乐。 |
-| Caption · 字幕 | Time a supplied script, import SRT or WebVTT and export SRT. Use local fonts and switch the UI between Chinese and English. / 文稿配字幕，导入 SRT 或 VTT，导出 SRT，使用本地字体并切换中英文界面。 |
+| Caption · 字幕 | Transcribe with Whisper Tiny on device, time a script, import SRT or WebVTT and export SRT. / Whisper Tiny 本机听写、文稿配字幕、导入 SRT 或 VTT、导出 SRT。 |
+| Translate and dub · 译制 | Send captions to a configured translation or speech service and add editable tracks. / 按需接入翻译与语音服务，译文和配音可独立编辑。 |
+| Resolution · 分辨率 | Export up to 2160p on compatible devices. / 设备支持时可选 1440p、2160p 导出。 |
 | Export · 导出 | Render MP4 or WebM offline with WebCodecs where supported, with a real-time MediaRecorder fallback. Save a WAV mix or looping GIF. / 支持时用 WebCodecs 逐帧导出，否则回退到实时录制。可另存混音 WAV 或循环 GIF。 |
 | Keep a project · 保存 | Store media separately from edits in IndexedDB and move projects with `.floecut` backups. / 素材和剪辑记录分开存储，用 `.floecut` 备份把项目带到另一台设备。 |
 
@@ -33,7 +35,7 @@ These are proposals. Scope and order are open for discussion. 以下是待讨论
 
 ### Large · 较大项目
 
-- **Local auto-captions.** Load Whisper through Transformers.js only when requested. Show the download size, run inference locally with WebGPU and let editors correct the resulting cues. / 按需加载 Whisper，下载前显示模型大小，用 WebGPU 在本机听写，生成可修改的字幕。
+- **Accelerate local transcription.** Compare WebGPU and WASM transcription on long recordings and measure peak memory. / 对比 WebGPU 和 WASM 的长音频听写速度和峰值内存。
 - **WebGL effects.** Start with green spill suppression around hair and clothing. Compare preview and exported frames before moving more real-time effects to shaders. / 先用着色器去除绿幕边缘溢色，核对预览与成片，再扩展实时特效。
 - **Keyframe curves and dope sheet.** Edit easing per property and move groups of keys without shifting unrelated animation. / 分属性编辑曲线，在关键帧时间表里成组移动时间点。
 - **Large files.** Offer Origin Private File System (OPFS) storage for large media. Test quota limits, interrupted imports and `.floecut` restores alongside IndexedDB. / 大文件可选用 OPFS 存储，验证空间不足、导入中断和备份恢复。

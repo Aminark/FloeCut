@@ -36,6 +36,7 @@ import { AudioTools } from './AudioTools'
 import { ScreenRecorder } from './ScreenRecorder'
 import { CaptionList } from './CaptionList'
 import { ScriptCaptions } from './ScriptCaptions'
+import { VoiceTools } from './VoiceTools'
 import { effects, noEffect } from './effects'
 import { looks, music, timecode, lookOptions, motions } from './model'
 import { language, t } from './i18n'
@@ -456,6 +457,7 @@ export function Library({
           {tab === 'text' && (
             <>
               <Captions />
+              <VoiceTools />
               <ScriptCaptions />
               <CaptionList />
               <div className="templates">

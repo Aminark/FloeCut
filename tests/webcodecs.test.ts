@@ -4,7 +4,7 @@ import * as recorder from '../src/export'
 import { pose } from '../src/keyframes'
 import { blankProject, makeClip } from '../src/model'
 import { attach, renderFile } from '../src/player'
-import { exportWebCodecs, mixProjectAudio, probeOfflineFormats } from '../src/webcodecs'
+import { exportWebCodecs, mixProjectAudio, probeOfflineFormats, videoFormats } from '../src/webcodecs'
 
 const initial = current()
 afterEach(() => {
@@ -26,7 +26,7 @@ class Chunk {
   }
 }
 
-function codecs() {
+function codecs(videoOffset = 0, description = new Uint8Array([1, 100, 0, 40])) {
   const frames: Frame[] = []
   const samples: Samples[] = []
   const closeVideo = vi.fn()
@@ -61,8 +61,8 @@ function codecs() {
     encode(frame: Frame, options?: VideoEncoderEncodeOptions) {
       frame.keyFrame = !!options?.keyFrame
       const { timestamp, duration } = frame.init
-      const chunk = new Chunk(timestamp!, duration!, frame.keyFrame ? 'key' : 'delta')
-      const decoderConfig = { codec: this.config.codec, description: new Uint8Array([1, 100, 0, 40]) }
+      const chunk = new Chunk(timestamp! + videoOffset, duration!, frame.keyFrame ? 'key' : 'delta')
+      const decoderConfig = { codec: this.config.codec, description }
       this.callbacks.output(chunk, timestamp === 0 ? { decoderConfig } : undefined)
     }
     async flush() {}
@@ -143,6 +143,57 @@ it('omits unsupported video formats even if audio is supported', async () => {
   expect(await probeOfflineFormats()).toEqual({})
 })
 
+it.each([
+  [1920, 1080, 60, '2a', 41],
+  [2560, 1440, 30, '32', 50],
+  [1440, 2560, 60, '33', 50],
+  [3840, 2160, 30, '33', 50],
+  [2160, 3840, 60, '34', 51],
+  [5040, 2160, 60, '3c', 60],
+] as const)('chooses valid levels and bitrate for %i × %i at %i fps', async (w, h, fps, avc, vp9) => {
+  codecs()
+  const formats = await probeOfflineFormats(w, h, fps)
+  const bitrate = Math.round(w * h * fps * 0.18)
+  expect(formats.mp4?.video).toMatchObject({ codec: 'avc1.6400' + avc, bitrate })
+  expect(formats.webm?.video).toMatchObject({ codec: `vp09.00.${vp9}.08`, bitrate })
+})
+
+it('caps high-quality 4K60 and probes the same AVC level for real-time recording', async () => {
+  codecs()
+  const isTypeSupported = vi.fn(() => true)
+  vi.stubGlobal('MediaRecorder', { isTypeSupported })
+  vi.stubGlobal(
+    'HTMLCanvasElement',
+    class {
+      captureStream() {}
+    },
+  )
+  const formats = await probeOfflineFormats(3840, 2160, 60, 1.7)
+  expect(formats.mp4?.video).toMatchObject({ bitrate: 120_000_000, codec: 'avc1.640034' })
+  expect(recorder.availableFormats(3840, 2160, 60, 1.7)).toEqual(['mp4', 'webm'])
+  expect(isTypeSupported).toHaveBeenCalledWith('video/mp4;codecs=avc1.420034,mp4a.40.2')
+})
+
+it('prefers a format that can carry sound and flags silent choices for the selected range', async () => {
+  const { Audio } = codecs()
+  Audio.isConfigSupported.mockImplementation(async (config) => ({
+    config,
+    supported: config.codec === 'opus',
+  }))
+  const offline = await probeOfflineFormats()
+  expect(videoFormats(offline, [], true)).toEqual({
+    formats: ['mp4', 'webm'],
+    preferred: 'webm',
+    silent: ['mp4'],
+  })
+  expect(videoFormats(offline, ['mp4'], true)).toMatchObject({ preferred: 'webm', silent: [] })
+  expect(videoFormats(offline, [], false)).toMatchObject({ preferred: 'mp4', silent: [] })
+  const silent = { mp4: offline.mp4 }
+  expect(videoFormats(silent, ['webm'], true)).toMatchObject({ preferred: 'webm', silent: ['mp4'] })
+  expect(videoFormats(silent, ['mp4'], true)).toMatchObject({ preferred: 'mp4', silent: [] })
+  expect(videoFormats(silent, [], true)).toMatchObject({ preferred: 'mp4', silent: ['mp4'] })
+})
+
 it('requires a working support probe for each encoder', async () => {
   const { Video, Audio } = codecs()
   expect((await probeOfflineFormats()).mp4?.audio).toBeDefined()
@@ -157,7 +208,7 @@ it.each(['AudioEncoder', 'AudioData'])('still advertises video without %s', asyn
   vi.stubGlobal(name, undefined)
   const formats = await probeOfflineFormats()
   expect(formats.mp4?.video.codec).toBe('avc1.640028')
-  expect(formats.webm?.video.codec).toBe('vp09.00.10.08')
+  expect(formats.webm?.video.codec).toBe('vp09.00.31.08')
   expect(formats.mp4?.audio).toBeUndefined()
   expect(formats.webm?.audio).toBeUndefined()
 })
@@ -316,6 +367,70 @@ it.each(['mp4', 'webm'] as const)('muxes synthetic stereo and video chunks into 
   expect(offset).toBe(2448)
   expect(closeAudio).toHaveBeenCalledOnce()
   expect(closeVideo).toHaveBeenCalledOnce()
+})
+
+it.each(['mp4', 'webm'] as const)(
+  'rebases shifted video independently from audio priming in %s',
+  async (format) => {
+    const { samples, frames } = codecs(33333)
+    vi.stubGlobal('OfflineAudioContext', OfflineMix)
+    const opts = { ...options(format), range: { start: 3.5, end: 3.6 }, project: withAudio() }
+    const file = await exportWebCodecs(opts)
+    expect(frames).toHaveLength(3)
+    expect(samples.length).toBeGreaterThan(0)
+    expect(file.type).toBe('video/' + format)
+    expect(opts.onProgress).toHaveBeenLastCalledWith(1)
+  },
+)
+
+it('repairs duplicate Firefox avcC headers and preserves valid Chromium parameter sets', async () => {
+  // The same 720p test pattern encoded on Windows. The keyframe has exactly one NAL header per set.
+  const firefox =
+    '0164001f0301001b676764001fac2cac05005ba10000030001000003003c0da08845380100056868ce3c30'
+  const repaired = '0164001fffe1001a6764001fac2cac05005ba10000030001000003003c0da088453801000468ce3c30'
+  const chrome = '01640029ffe1001667640029ac2b402802dd0800001f400007530078e15501000468ee3cb0fdf8f800'
+  const parse = (hex: string) => Uint8Array.from(hex.match(/../g)!, (pair) => parseInt(pair, 16))
+  for (const [input, expected] of [
+    [firefox, repaired],
+    [chrome, chrome],
+    [repaired, repaired],
+  ]) {
+    const description = parse('00' + input + '00').subarray(1, -1)
+    codecs(0, description)
+    const file = await exportWebCodecs({ ...options(), range: { start: 0, end: 1 / 30 } })
+    const bytes = new Uint8Array(await file.arrayBuffer())
+    const avcC = String.fromCharCode(...bytes).indexOf('avcC')
+    const size = new DataView(bytes.buffer).getUint32(avcC - 4)
+    expect(bytes.slice(avcC + 4, avcC - 4 + size)).toEqual(parse(expected))
+    expect(description).toEqual(parse(input))
+  }
+})
+
+it('writes Firefox H.264 B-frames with increasing decode times and signed display offsets', async () => {
+  const { Video } = codecs()
+  const timestamps = [33333, 100000, 66667, 133333]
+  vi.spyOn(Video.prototype, 'encode').mockImplementation(function (
+    this: InstanceType<typeof Video>,
+    frame,
+    opts,
+  ) {
+    const chunk = new Chunk(timestamps.shift()!, frame.init.duration!, opts?.keyFrame ? 'key' : 'delta')
+    const decoderConfig = { codec: this.config.codec, description: new Uint8Array([1, 100, 0, 40]) }
+    this.callbacks.output(chunk, opts?.keyFrame ? { decoderConfig } : undefined)
+  })
+  const file = await exportWebCodecs({ ...options(), range: { start: 0, end: 4 / 30 } })
+  const raw = await file.arrayBuffer()
+  const data = new DataView(raw)
+  const text = String.fromCharCode(...new Uint8Array(raw))
+  const ctts = text.indexOf('ctts')
+  expect(ctts).toBeGreaterThan(0)
+  expect(data.getUint8(ctts + 4)).toBe(1)
+  expect(data.getUint32(ctts + 8)).toBe(4)
+  expect([0, 1, 2, 3].map((i) => data.getInt32(ctts + 16 + i * 8))).toEqual([0, 1, -1, 0])
+  const stts = text.indexOf('stts')
+  expect(data.getUint32(stts + 8)).toBe(1)
+  expect(data.getUint32(stts + 12)).toBe(4)
+  expect(data.getUint32(stts + 16)).toBe(1)
 })
 
 it('skips the soundtrack when the audio encoder is unsupported or the range is silent', async () => {
@@ -562,8 +677,8 @@ it('waits for both sides of a transition and restores the original playhead and 
         if (!progress || progress === 1) return
         const [incoming, outgoing] = videos
         expect(incoming.seeking || outgoing.seeking).toBe(false)
-        expect(incoming.currentTime).toBeCloseTo(5.4 + ((frames.length - 1) * 2) / 30)
-        expect(outgoing.currentTime).toBeCloseTo(4 - 1 / 30)
+        expect(incoming.currentTime).toBeCloseTo(5.401 + ((frames.length - 1) * 2) / 30, 6)
+        expect(outgoing.currentTime).toBeCloseTo(4 - 1 / 30 + 0.001, 6)
         expect(canvas.height).toBe(1080)
       },
       range,
@@ -571,6 +686,31 @@ it('waits for both sides of a transition and restores the original playhead and 
     expect(frames).toHaveLength(3)
     expect(current()).toMatchObject({ time: 1.1, exporting: false, playing: false })
     await vi.waitFor(() => expect(canvas.height).toBe(720))
+  } finally {
+    detach()
+  }
+})
+
+it('samples each 30 fps source frame once when the decoder truncates seeks to milliseconds', async () => {
+  const { frames } = codecs()
+  const { videos, canvas, detach } = mountPlayer()
+  const selected: number[] = []
+  try {
+    await renderFile(
+      'mp4',
+      2160,
+      new AbortController().signal,
+      (progress) => {
+        if (!progress || progress === 1) return
+        const source = videos.find((video) => video.src && video.position >= 3 && video.position < 4)!
+        const ms = Math.floor((source.position - 3) * 1000)
+        selected.push(Math.floor((ms * 30) / 1000))
+        expect(canvas).toMatchObject({ width: 3840, height: 2160 })
+      },
+      { start: 0, end: 1 },
+    )
+    expect(frames).toHaveLength(30)
+    expect(selected).toEqual(Array.from({ length: 30 }, (_, i) => i))
   } finally {
     detach()
   }
