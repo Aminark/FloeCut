@@ -8,7 +8,7 @@
 
 No install, no sign-up. Your footage never leaves your device. Export watermark-free MP4 / WebM / GIF / WAV.
 
-[![MIT license](https://img.shields.io/badge/License-MIT-434d59?style=flat-square&labelColor=292f38)](./LICENSE)
+[![AGPL-3.0 license](https://img.shields.io/badge/License-AGPL--3.0-434d59?style=flat-square&labelColor=292f38)](./LICENSE)
 ![Pure browser with WebCodecs](https://img.shields.io/badge/Pure%20Browser-WebCodecs-434d59?style=flat-square&labelColor=292f38)
 ![Zero backend](https://img.shields.io/badge/Zero-Backend-434d59?style=flat-square&labelColor=292f38)
 [![Chinese and English](https://img.shields.io/badge/中文-English-434d59?style=flat-square&labelColor=292f38)](./README.md)
@@ -24,7 +24,7 @@ No install, no sign-up. Your footage never leaves your device. Export watermark-
 
 1. **Start editing in a tab.** Skip the multi-gigabyte install. Take 30 seconds to change the title in the built-in travel film, listen to the music and start your first export.
 2. **Keep private footage private.** Canvas composites frames, Web Audio mixes sound and WebCodecs handles encoding where supported. IndexedDB stores media separately from edits. Editing and export never upload your video.
-3. **Free, with no watermark, account or paid tier.** The MIT license lets you host the editor on your own domain.
+3. **Free, with no watermark, account or paid tier.** Licensed under GNU AGPL-3.0: host it on your own domain, and share source code under AGPL-3.0 if you distribute or serve modified versions.
 4. **Start with a montage, then fine-tune every cut.** Record a tutorial, trim pauses, duck music under speech, cut to the beat or turn a script into captions. Resize and rotate layers on the canvas, key out a green screen, hide details with a mosaic or fill a vertical frame with a blurred background.
 5. **Keep editing offline once resources load.** No backend or large FFmpeg.wasm download. WebCodecs can export in a background tab, with MediaRecorder as a real-time fallback. Take your project and media to another computer in one `.floecut` file.
 
@@ -158,4 +158,4 @@ FloeCut uses React, TypeScript, Vite and Zustand. Start with the [timeline model
 
 If FloeCut saved you time, a **Star** on GitHub helps the next person with the same editing problem find it too.
 
-[Contributing guide](./CONTRIBUTING.md) · [Roadmap](./ROADMAP.md) · [Design notes and launch materials](./docs/research.md) · [MIT license](./LICENSE) · [Third-party notices](./public/third-party-notices.txt)
+[Contributing guide](./CONTRIBUTING.md) · [Roadmap](./ROADMAP.md) · [Design notes and launch materials](./docs/research.md) · [AGPL-3.0 license](./LICENSE) · [Third-party notices](./public/third-party-notices.txt)

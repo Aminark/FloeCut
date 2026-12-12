@@ -89,7 +89,7 @@ README 开头建议放一张真实工作区截图，配上“打开示例，改�
 第一次打开就有一条 24 秒的海岸短片。改掉 California 这行字，拖到画面中央，就能试试无水印导出。无需登录，素材在浏览器里处理，换电脑前记得下载带素材的 .floecut 备份。
 
 体验 https://aminark.github.io/FloeCut
-源码 https://github.com/Aminark/FloeCut（MIT）
+源码 https://github.com/Aminark/FloeCut（AGPL-3.0）
 
 如果你剪过口播，想听听哪些地方还需要反复手调。
 ```
@@ -104,7 +104,7 @@ I built FloeCut for small edits like cutting a pause out of a screencast. You ca
 
 Canvas composites the frames and Web Audio mixes the tracks. When the browser supports the requested codecs, WebCodecs encodes frames independently of playback. The MediaRecorder fallback runs in real time and needs a visible tab.
 
-The app is a static site. Projects live in IndexedDB, and a .floecut backup packs the edits and imported media into one file. Source (MIT) at https://github.com/Aminark/FloeCut.
+The app is a static site. Projects live in IndexedDB, and a .floecut backup packs the edits and imported media into one file. Source (AGPL-3.0) at https://github.com/Aminark/FloeCut.
 
 I'd love to hear which export modes are available on your browser and OS, especially for projects with audio.
 ```

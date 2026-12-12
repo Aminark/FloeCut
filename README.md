@@ -8,7 +8,7 @@
 
 免下载安装、免注册登录，素材留在本机，无水印导出 MP4 / WebM / GIF / WAV。
 
-[![MIT 许可](https://img.shields.io/badge/License-MIT-434d59?style=flat-square&labelColor=292f38)](./LICENSE)
+[![AGPL-3.0 许可](https://img.shields.io/badge/License-AGPL--3.0-434d59?style=flat-square&labelColor=292f38)](./LICENSE)
 ![纯浏览器 WebCodecs](https://img.shields.io/badge/Pure%20Browser-WebCodecs-434d59?style=flat-square&labelColor=292f38)
 ![无后端](https://img.shields.io/badge/Zero-Backend-434d59?style=flat-square&labelColor=292f38)
 [![中文和英文](https://img.shields.io/badge/中文-English-434d59?style=flat-square&labelColor=292f38)](./README.en.md)
@@ -24,7 +24,7 @@
 
 1. **打开即剪，省去几个 GB 的安装包。** 内置一条可以改的旅行短片，花 30 秒换个标题、试听配乐，就能开始导出。
 2. **视频留在你的电脑上。** Canvas 合成画面，Web Audio 混音，支持时由 WebCodecs 编码。IndexedDB 分开保存素材和剪辑记录，剪片和导出都不上传视频。
-3. **完全免费，无水印、无登录、无会员限制。** 代码采用 MIT 许可，也可以把编辑器部署到自己的域名。
+3. **完全免费，无水印、无登录、无会员限制。** 代码采用 GNU AGPL-3.0 许可，可自由部署到自己的域名；若对外提供修改后的版本，须按 AGPL-3.0 公开对应源码。
 4. **一键成片后，每一处都能改。** 录屏、录旁白后，给口播剪气口、让背景音乐自动闪避，或按音乐卡点、用文稿配字幕。画布上就能缩放旋转，还能绿幕抠像、打马赛克，横屏转竖屏时用模糊背景填满留白。
 5. **轻量，资源加载后断网也能剪。** 无需后端，也省去了几十 MB 的 FFmpeg.wasm 下载。支持 WebCodecs 后台导出，必要时自动切换到 MediaRecorder 实时录制。换电脑时用一个 `.floecut` 文件把项目和素材一起带走。
 
@@ -158,4 +158,4 @@ VITE_SITE_URL=https://aminark.github.io/FloeCut/
 
 如果浮剪帮你省下了剪片时间，欢迎在 GitHub 点一颗 **Star**，让下一个遇到同样问题的人也能找到它。
 
-[贡献指南](./CONTRIBUTING.md) · [路线图](./ROADMAP.md) · [设计与推广参考](./docs/research.md) · [MIT 许可](./LICENSE) · [第三方声明](./public/third-party-notices.txt)
+[贡献指南](./CONTRIBUTING.md) · [路线图](./ROADMAP.md) · [设计与推广参考](./docs/research.md) · [AGPL-3.0 许可](./LICENSE) · [第三方声明](./public/third-party-notices.txt)

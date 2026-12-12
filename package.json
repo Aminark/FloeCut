@@ -4,7 +4,7 @@
   "private": true,
   "description": "浮剪 FloeCut · 免费开源的在线多轨视频剪辑器，素材在本机处理，无水印导出。",
   "type": "module",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "homepage": "https://aminark.github.io/FloeCut/",
   "repository": {
     "type": "git",

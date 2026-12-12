@@ -25,7 +25,7 @@ Vitest runs once. The build checks TypeScript and writes the static site to `dis
 ## Design principles
 
 - Keep media on the device. Editing and export must work on a static host with no backend, account or watermark.
-- Keep the first load small. Load expensive tools on demand. Explain the size and purpose of new dependencies, check compatibility with the [MIT license](./LICENSE) and update [third-party notices](./public/third-party-notices.txt).
+- Keep the first load small. Load expensive tools on demand. Explain the size and purpose of new dependencies, check compatibility with the [AGPL-3.0 license](./LICENSE) and update [third-party notices](./public/third-party-notices.txt).
 - Keep edits reversible. Wrap a drag in `beginEdit()` and `finishEdit()` so the changes from `commit()` take one undo. Check that preview and export agree at the cut.
 
 ## Where to work
@@ -74,7 +74,7 @@ The [Windows release workflow](./.github/workflows/release-windows.yml) runs tes
 欢迎用中文提问、改指南、补测试或提交代码。[路线图](./ROADMAP.md)里有适合第一次参与的小任务。
 
 1. 准备 Node.js 22.12+ 和 npm，依次运行 `npm ci`、`npm run dev`，打开 Vite 给出的地址。用示例项目改标题、撤销，再试一次区间导出。
-2. 素材留在本机，静态站点即可运行，导出无水印。保持首屏轻量，大功能按需加载。新增依赖请说明用途和体积，确认许可与 MIT 兼容并补齐第三方声明。
+2. 素材留在本机，静态站点即可运行，导出无水印。保持首屏轻量，大功能按需加载。新增依赖请说明用途和体积，确认许可与 AGPL-3.0 兼容并补齐第三方声明。
 3. 一次拖动用 `beginEdit()` 和 `finishEdit()` 合并为一次撤销。用 `t('导出', 'Export')` 这样的写法在渲染时生成界面文案。项目里保存稳定的枚举 ID，兼容旧值，保留用户原文。
 4. 在 `tests/` 用 Vitest 覆盖正常操作和边界情况。可参考[双语界面测试](./tests/localized-ui.test.tsx)，每个用例结束后恢复语言和编辑器状态。提交前运行 `npm test` 和 `npm run build`。请写明验证步骤，界面改动附示例项目的截图或录屏。请勿上传私人素材或项目备份。
 5. 本地开发和测试无需配置环境变量。要发布到 GitHub Pages，在仓库的 Pages 设置中选择 GitHub Actions，设置仓库变量 `ENABLE_PAGES=true`。可用 `VITE_SITE_URL` 指定含项目路径的完整网址，用 `VITE_REPO_URL` 覆盖当前仓库链接。只有在默认分支推送或手动运行 CI 并通过验证后才会发布。
