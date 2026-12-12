@@ -1,0 +1,167 @@
+.rough {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  font-size: 12px;
+}
+.rough p {
+  color: var(--dim);
+  line-height: 1.7;
+}
+.rough p[role='alert'] {
+  color: #ffaaa6;
+}
+.rough select {
+  text-overflow: ellipsis;
+}
+.rough .import {
+  margin: 0;
+}
+.rough-tabs,
+.rough-actions,
+.rough-field,
+.rough-list > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rough-tabs {
+  gap: 2px;
+  padding: 3px;
+  background: var(--well);
+  border-radius: 7px;
+}
+.rough-tabs button {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 3px 2px;
+  color: #cccad4;
+  min-height: 28px;
+  line-height: 1.25;
+  text-wrap: balance;
+  border-radius: 5px;
+}
+.rough-tabs:lang(en) button {
+  font-size: 11px;
+  align-self: stretch;
+}
+.rough-tabs button[aria-pressed='true'] {
+  color: #f0eaff;
+  background: #49405f;
+}
+.rough-field {
+  color: var(--dim);
+  justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.rough-field button {
+  padding: 2px 0;
+  color: var(--accent);
+}
+.rough-map {
+  height: 48px;
+  background: #141419;
+  border-radius: 5px;
+  overflow: hidden;
+  cursor: crosshair;
+}
+.rough-map svg {
+  height: 100%;
+  width: 100%;
+  stroke-width: unset;
+}
+.rough-map path,
+.rough-map rect {
+  pointer-events: none;
+}
+.rough-list {
+  max-height: 125px;
+  overflow-y: auto;
+  background: #141419;
+  border-radius: 6px;
+  padding: 0 3px 0 9px;
+}
+.rough-list > div + div {
+  border-top: 1px solid var(--line);
+}
+.rough-list input {
+  accent-color: var(--accent);
+  margin: 0;
+  cursor: pointer;
+}
+.rough-list button:not(.tool) {
+  flex: 1;
+  justify-content: space-between;
+  align-self: stretch;
+  font-variant-numeric: tabular-nums;
+}
+.rough-list span {
+  color: var(--dim);
+}
+.rough-list button:hover,
+.rough-field button:hover {
+  color: #d1c5ff;
+}
+.rough-list svg {
+  width: 14px;
+  height: 14px;
+}
+.rough .prop > span,
+.rough-field > span:first-child {
+  min-width: 52px;
+}
+.rough-actions button {
+  flex: 1;
+  padding: 0 2px;
+  font-size: 12px;
+}
+.duck-panel,
+.duck-preview {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 7px;
+}
+.duck-picker .select,
+.duck-picker select,
+.duck-panel .prop input[type='range'] {
+  min-width: 0;
+}
+.duck-picker > span:first-child {
+  flex: 0 0 52px;
+}
+.duck-picker:lang(en) {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.duck-panel:lang(en) .prop > span {
+  flex-basis: 63px;
+}
+.duck-panel .prop {
+  gap: 6px;
+}
+.duck-panel .primary,
+.duck-panel .import {
+  padding-inline: 4px;
+  font-size: 12px;
+}
+.duck-preview {
+  padding: 9px;
+  border-radius: 7px;
+  background: var(--well);
+  font-variant-numeric: tabular-nums;
+}
+.duck-preview span:last-of-type {
+  color: #77ddc5;
+}
+.duck-reset {
+  min-height: 28px;
+  color: var(--dim);
+}
+.duck-reset:hover:not(:disabled) {
+  color: var(--accent);
+}
+.duck-reset svg {
+  width: 14px;
+  height: 14px;
+}

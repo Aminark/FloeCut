@@ -1,0 +1,11 @@
+node_modules/
+dist/
+outputs/
+.vite/
+coverage/
+test-results/
+*.local
+*.log
+.env*
+!.env.example
+.DS_Store

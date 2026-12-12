@@ -1,0 +1,79 @@
+.media-imports {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.media-imports:has(.screen-session) .import {
+  display: none;
+}
+.screen-start,
+.screen-session {
+  height: 37px;
+  margin-bottom: 18px;
+  background: var(--well);
+  border: 1px solid #44444e;
+  color: #dedee9;
+  border-radius: 7px;
+}
+.screen-start {
+  flex: 0 0 75px;
+  width: 75px;
+  gap: 6px;
+}
+.screen-start:not(:disabled):hover,
+.screen-discard:hover {
+  color: var(--ink);
+  background: #383842;
+}
+.screen-start svg {
+  width: 16px;
+  height: 16px;
+}
+.screen-session,
+.screen-session span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+}
+.screen-session {
+  flex: 1;
+  padding: 0 5px 0 9px;
+  white-space: nowrap;
+  background: #2b232a;
+  border-color: #6e3f4c;
+}
+.screen-session span {
+  margin-right: auto;
+  font-variant-numeric: tabular-nums;
+}
+.screen-session i {
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: #ff7184;
+}
+.screen-session button {
+  height: 25px;
+  gap: 4px;
+  border-radius: 5px;
+  padding: 0 6px;
+}
+.screen-session svg {
+  width: 12px;
+  height: 12px;
+}
+.screen-stop {
+  background: #ff94a2;
+  color: #391420;
+}
+.screen-stop:hover {
+  background: #ffb2bc;
+}
+@media (max-height: 800px) {
+  .screen-start,
+  .screen-session {
+    height: 33px;
+    margin-bottom: 12px;
+  }
+}

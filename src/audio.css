@@ -1,0 +1,61 @@
+.audio-actions {
+  display: grid;
+  gap: 8px;
+  padding: 16px 18px;
+}
+.audio-actions button,
+.voice-start,
+.voice-session {
+  background: var(--well);
+  color: #e2e0ec;
+  min-height: 34px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.audio-actions svg,
+.voice-start svg,
+.voice-session svg {
+  width: 15px;
+  height: 15px;
+}
+.audio-actions button:hover:not(:disabled),
+.voice-start:hover:not(:disabled),
+.voice-session button:hover {
+  color: var(--accent);
+  background: #393343;
+}
+.voice-start,
+.voice-session {
+  width: 100%;
+  margin: -8px 0 16px;
+}
+.voice-session,
+.voice-session span {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.voice-session {
+  padding: 0 6px 0 10px;
+}
+.voice-session span {
+  margin-right: auto;
+  color: #ffc2c6;
+  font-variant-numeric: tabular-nums;
+}
+.voice-session button {
+  padding: 6px 3px;
+  border-radius: 5px;
+  gap: 4px;
+  white-space: nowrap;
+}
+.voice-session button svg {
+  width: 12px;
+  height: 12px;
+}
+@media (max-height: 800px) {
+  .voice-start,
+  .voice-session {
+    margin-top: -4px;
+  }
+}

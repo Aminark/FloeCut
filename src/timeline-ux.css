@@ -1,0 +1,19 @@
+.tracks .marquee {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  border: 1px solid #c5b5ff;
+  border-radius: 2px;
+  background: rgb(152 119 252 / 20%);
+  box-shadow: 0 0 0 1px rgb(20 12 45 / 28%);
+}
+
+.visual .clip > .wave {
+  position: absolute;
+  inset: auto 0 0;
+  height: 28%;
+  color: #8ce8ce;
+  background: linear-gradient(transparent, rgb(5 21 25 / 72%));
+  opacity: 0.8;
+  pointer-events: none;
+}

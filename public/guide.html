@@ -1,0 +1,718 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>在线视频剪辑教程 | 剪切合并、字幕配乐与无水印导出 | 浮剪 FloeCut</title>
+    <meta
+      name="description"
+      content="跟着浮剪 FloeCut 在浏览器里剪切合并视频、剪掉口播停顿、让配乐自动避开人声，给文稿配字幕。素材留在本机，可无水印导出 MP4、WebM、循环 GIF 或整片 WAV 混音。"
+    />
+    <link rel="icon" href="./floe.svg" />
+    <style>
+      :root {
+        color-scheme: dark;
+        background: #151519;
+        color: #f5f4fb;
+        font:
+          16px/1.85 system-ui,
+          'Microsoft YaHei',
+          sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+      }
+      header,
+      main,
+      footer {
+        width: min(92%, 920px);
+        margin: auto;
+      }
+      header,
+      .brand,
+      footer {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header {
+        padding: 23px 0;
+        border-bottom: 1px solid #33333c;
+      }
+      a {
+        color: #c5b4ff;
+        text-underline-offset: 5px;
+      }
+      a:hover {
+        color: white;
+      }
+      .brand {
+        font-size: 23px;
+        letter-spacing: -0.8px;
+        font-weight: 750;
+        gap: 6px;
+        color: white;
+        text-decoration: none;
+      }
+      .start {
+        color: #141123;
+        background: #b39bff;
+        text-decoration: none;
+        font-weight: 650;
+        font-size: 14px;
+        padding: 6px 19px;
+        border-radius: 7px;
+      }
+      .start:hover {
+        color: #141123;
+        background: #c8b6ff;
+      }
+      h1 {
+        font-size: clamp(32px, 5vw, 49px);
+        line-height: 1.22;
+        letter-spacing: -0.03em;
+        margin: 55px 0 21px;
+      }
+      h2 {
+        font-size: clamp(19px, 3vw, 23px);
+        line-height: 1.5;
+        margin: 0 0 10px;
+      }
+      p,
+      ol {
+        margin: 0;
+        color: #c5c4d1;
+        max-width: 46em;
+      }
+      ol {
+        padding-left: 1.4em;
+      }
+      li {
+        margin-bottom: 5px;
+      }
+      b,
+      strong {
+        color: #f7f6fc;
+      }
+      kbd {
+        display: inline-block;
+        border-radius: 5px;
+        border: 1px solid #454550;
+        background: #26262d;
+        padding: 0 6px;
+        font:
+          14px/1.6 ui-monospace,
+          monospace;
+        color: white;
+      }
+      .screen {
+        width: 100%;
+        height: auto;
+        border-radius: 10px;
+        border: 1px solid #3a3944;
+        display: block;
+        margin: 30px auto;
+      }
+      nav {
+        padding: 0 0 24px;
+        font-size: 15px;
+      }
+      nav div {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 3px 20px;
+        align-items: baseline;
+        padding-block: 6px;
+      }
+      nav b {
+        min-width: 5em;
+      }
+      @media (max-width: 740px) {
+        nav b {
+          width: 100%;
+        }
+      }
+      nav a {
+        white-space: nowrap;
+      }
+      p + p,
+      ol + p {
+        margin-top: 10px;
+      }
+      article {
+        margin: 0 0 46px;
+      }
+      section {
+        padding: 27px 0;
+        border-top: 1px solid #35343e;
+        scroll-margin-top: 12px;
+      }
+      footer {
+        border-top: 1px solid #35343e;
+        padding: 25px 0 54px;
+        font-size: 14px;
+      }
+      strong {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"><img src="./floe.svg" width="32" height="32" alt="" />FloeCut</a>
+      <a class="start" href="./">打开剪辑器</a>
+    </header>
+    <main>
+      <h1>怎样在浏览器里剪好一条视频？</h1>
+      <p>
+        用浮剪 FloeCut
+        打开一段旅行视频，把开头没拿稳的几秒剪掉，接上下一段，再加字幕和配乐。全部操作都在本机完成，无需注册，导出没有水印。
+      </p>
+      <a href="./"
+        ><img
+          class="screen"
+          src="./preview.jpg"
+          width="1440"
+          height="900"
+          alt="浮剪的媒体库、视频预览、画面调整面板和文字、视频、音频三条轨道"
+      /></a>
+      <nav id="contents" aria-label="指南目录">
+        <div>
+          <b>准备素材</b>
+          <a href="#start">开始剪辑</a>
+          <a href="#language">切换语言</a>
+          <a href="#montage">一键成片</a>
+          <a href="#screen">录制屏幕</a>
+          <a href="#source">预剪与收藏</a>
+          <a href="#scenes">镜头检测</a>
+          <a href="#place">替换与画中画</a>
+        </div>
+        <div>
+          <b>时间线</b>
+          <a href="#trim">剪掉片段</a>
+          <a href="#selection">滚轮缩放与框选</a>
+          <a href="#tracks">轨道管理</a>
+          <a href="#attributes">复制属性</a>
+          <a href="#merge">合并与转场</a>
+          <a href="#silence">剪掉静音</a>
+          <a href="#beats">音乐卡点</a>
+        </div>
+        <div>
+          <b>字幕与声音</b>
+          <a href="#subtitles">字幕与文字动画</a>
+          <a href="#fonts">本地字体</a>
+          <a href="#script">文稿配字幕</a>
+          <a href="#music">配音乐</a>
+          <a href="#ducking">自动闪避</a>
+          <a href="#voice">录旁白</a>
+          <a href="#sound">分离音频</a>
+          <a href="#equalizer">均衡与声像</a>
+        </div>
+        <div>
+          <b>编辑画面</b>
+          <a href="#transform">缩放、旋转与对齐</a>
+          <a href="#portrait">横屏改竖屏</a>
+          <a href="#graphics">标注与背景</a>
+          <a href="#effects">裁剪与特效</a>
+          <a href="#mosaic">局部马赛克</a>
+          <a href="#keying">绿幕抠像</a>
+          <a href="#keys">关键帧</a>
+        </div>
+        <div>
+          <b>保存分享</b>
+          <a href="#still">定格与截图</a>
+          <a href="#range">循环与区间导出</a>
+          <a href="#export">无水印导出</a>
+          <a href="#wav">整片混音 WAV</a>
+          <a href="#gif">制作 GIF</a>
+          <a href="#local">本机项目</a>
+          <a href="#backup">备份与恢复</a>
+        </div>
+      </nav>
+      <article>
+        <section id="start">
+          <h2>第一次打开，怎么开始剪自己的视频？</h2>
+          <p>
+            找不到入口时，按 <kbd>Ctrl</kbd> +
+            <kbd>K</kbd>
+            或从项目名称菜单打开<strong>找功能</strong>。输入“去停顿”“打码”或“卡点”，用上下方向键选择，按回车打开工具。带箭头的结果会打开本指南中的对应步骤。
+          </p>
+          <p>
+            第一次打开会看到一条可编辑的海岸短片。点击顶部的<strong>新建项目</strong>，输入名称并创建。手机上点项目名称，选<strong>新建空白项目</strong>。在媒体库点<strong>导入素材</strong>，第一批文件会自动排到空时间线上。再次导入的素材会留在媒体库，点一下就能追加。
+          </p>
+        </section>
+        <section id="language">
+          <h2>怎么切换中文和英文界面？</h2>
+          <p>
+            点顶部的<strong>中 / EN</strong
+            >，再点一次就能切回来。浮剪会在当前浏览器记住你的选择。切换语言只改变界面，片名和字幕会保留原文。
+          </p>
+        </section>
+        <section id="montage">
+          <h2>怎样把旅行照片和视频一键做成带音乐的短片？</h2>
+          <ol>
+            <li>
+              点顶部的<strong>一键成片</strong>，也可以从项目名称菜单打开。最多勾选 30
+              个镜头，可混用照片和视频，用上下箭头调整顺序。只想用自己的素材时，先点<strong>清空</strong>取消勾选，再导入文件。
+            </li>
+            <li>
+              选一个主题，例如<strong>街头节拍</strong>。填片头标题，设置横竖比例和每个镜头的时长（1 至 6
+              秒）。视频从开头截取，较短的视频会按原时长播放。
+            </li>
+            <li>
+              试听配乐，按需勾选<strong>保留视频原声</strong>，点<strong>生成新项目</strong>。浮剪会排好镜头、转场和标题，并把配乐循环到片尾。
+            </li>
+          </ol>
+          <p>原项目会保留。新项目里可以继续换镜头、改字幕，满意后再<a href="#export">导出视频</a>。</p>
+        </section>
+        <section id="screen">
+          <h2>怎么录制教程，录完直接剪辑？</h2>
+          <p>
+            在桌面浏览器打开<strong>媒体</strong>，点击<strong>录屏</strong>，在浏览器的共享窗口选择画面。需要电脑声音时，选择支持音频的共享源并勾选共享音频。开始前请收起含有个人信息的窗口和通知。
+          </p>
+          <p>
+            在媒体库点<strong>停止</strong>结束录制。空项目会直接把录屏放到时间线上。已有片段时，在素材库中点击录屏即可追加。切换素材面板会结束录制。要配讲解声，可再用<strong>音频</strong>里的<strong>录制旁白</strong>。
+          </p>
+        </section>
+        <section id="source">
+          <h2>一段长视频只想用几秒，怎么先预剪再放到时间线？</h2>
+          <p>
+            右键点击媒体库里的视频或音频，或点缩略图上的预剪按钮。拖动进度条，用左右方向键微调，在要保留的开头按
+            <kbd>I</kbd>，结尾按
+            <kbd>O</kbd>。按空格试听，选择目标轨道，点<strong>追加</strong>放到轨道末尾。
+          </p>
+          <p>
+            预剪窗口的入点和出点只决定这次取用的素材范围，不改变原文件或时间线的导出区间。图片可以直接填写时长。如果空项目首次导入时已经自动添加了整段视频，可先删除时间线上那一段，原文件会留在媒体库。
+          </p>
+          <p>
+            常用素材可以在预剪窗口改名或点星号，点<strong>保存信息</strong>后回媒体库筛选<strong>收藏</strong>。点放大镜搜索名称，也可以按视频、图片、音频筛选，按名称或时长排序。
+          </p>
+        </section>
+        <section id="scenes">
+          <h2>怎么自动识别场景变化，把一段视频拆成多个镜头？</h2>
+          <p>
+            在<strong>素材预剪</strong>中选好视频范围，点<strong>检测镜头切换</strong>。点击检测结果的时间查看画面，取消勾选误判的切点，再选<strong>追加</strong>或<strong>插入</strong>。时间线上会出现多个独立片段。
+          </p>
+          <p>
+            快速摇镜或闪光可能产生多余切点，可以降低灵敏度再检测。漏掉切换时可提高灵敏度，或者选中时间线片段按
+            <kbd>S</kbd> 补切。
+          </p>
+        </section>
+        <section id="place">
+          <h2>怎么插入镜头、替换视频，或让两个画面同时播放？</h2>
+          <p>
+            先把时间线播放头移到目标位置，再右键媒体库素材。在<strong>素材预剪</strong>窗口底部选择目标轨道和剪辑方式。
+          </p>
+          <p>
+            <strong>插入</strong
+            >会从播放头切开当前轨道，后面的片段顺延。<strong>覆盖</strong>会替换同轨上时间重叠的部分，后面的片段保持原位。其他轨道不动。
+          </p>
+          <p>
+            <strong>替换所选</strong
+            >适合保留原镜头的时长、速度和画面效果。打开预剪前先选中目标片段。新视频或音频要足够长，例如替换
+            3 秒的两倍速视频，至少需要选取 6 秒原素材。这个方式会忽略检测到的镜头切点。
+          </p>
+          <p>
+            <strong>画中画</strong
+            >适用于视频或图片。点<strong>添加画中画</strong>会从播放头开始，在新轨道叠加小窗。可以直接在预览里<a
+              href="#transform"
+              >调整小窗的大小和位置</a
+            >。
+          </p>
+        </section>
+        <section id="trim">
+          <h2>怎么剪掉视频中间的一段？</h2>
+          <ol>
+            <li>在视频轨道点一下想剪掉的部分的起点，按 <kbd>S</kbd> 或点剪刀。</li>
+            <li>在右边的新片段上点一下终点，再分割一次。</li>
+            <li>
+              选中中间那段，按 <kbd>Shift</kbd> +
+              <kbd>Delete</kbd
+              >，或点击<strong>删除并闭合空隙</strong>。后面的片段会向前接上，同轨以外的字幕和配乐保持原位。
+            </li>
+          </ol>
+          <p>
+            只想剪掉开头或结尾时，拖动片段两端的紫色手柄即可。用左右方向键逐帧调整播放头，用
+            <kbd>Ctrl</kbd> + <kbd>Z</kbd> 撤销。Mac 可用 ⌘ 替代 Ctrl。
+          </p>
+          <p>
+            想在同一时间切开画面、配乐和字幕，按 <kbd>Shift</kbd> +
+            <kbd>S</kbd>。所有经过播放头、未锁定的片段都会在这里分割。
+          </p>
+          <p>
+            按住
+            <kbd>Shift</kbd>
+            依次点击，可以多选画面、字幕和音乐。横向拖动选区会一起移动，碰到其他片段时停止。用
+            <kbd>Ctrl</kbd> + <kbd>C</kbd> 复制，移动播放头，再按 <kbd>Ctrl</kbd> +
+            <kbd>V</kbd> 粘贴。时间线工具栏的省略号菜单还可以删除整条轨道的间隙。
+          </p>
+        </section>
+        <section id="selection">
+          <h2>怎么用滚轮放大时间线，框选多条轨道上的片段？</h2>
+          <p>
+            把鼠标指向要精剪的位置，按住 <kbd>Ctrl</kbd>（Mac 用 <kbd>⌘</kbd>）或
+            <kbd>Alt</kbd> 滚动滚轮，时间线会围绕指针缩放。按住 <kbd>Shift</kbd> 滚动可左右平移。
+          </p>
+          <p>
+            从轨道空白处按下鼠标左键，拖出一个选框。选框碰到的片段都会选中，锁定轨道除外。按住
+            <kbd>Shift</kbd> 再框一次，可以把更多片段加入选区。
+          </p>
+        </section>
+        <section id="tracks">
+          <h2>怎么整理多条轨道，快速找到剪辑点？</h2>
+          <p>
+            点轨道左侧图标或名称，可重命名、全选本轨片段、复制整轨，或与相邻的同类轨道交换位置。视频和音频轨的副本默认静音，避免声音叠加。需要移动的轨道请先解锁。
+          </p>
+          <p>
+            每类至少保留一条轨道。删到最后一条时可选<strong>清空轨道</strong>。删除含片段的轨道需要确认，媒体库里的原文件会保留。
+          </p>
+          <p>
+            右键片段可在点击位置分割，或选中本轨此处及后续片段一起移动。右键两段之间的空白可<strong>合拢此间隙</strong>。复制单个片段后，右键同类轨道的空白处可直接粘贴。
+          </p>
+          <p>
+            按英文逗号 <kbd>,</kbd> 或句号 <kbd>.</kbd> 跳到上一个或下一个剪辑点。按
+            <kbd>M</kbd> 添加或移除标记，按住 <kbd>Shift</kbd> 再按逗号或句号，就能在标记间跳转。
+          </p>
+        </section>
+        <section id="attributes">
+          <h2>如何把调色、音量或字幕样式批量复制到其他片段？</h2>
+          <ol>
+            <li>右键已经调好的片段，点<strong>复制属性</strong>。</li>
+            <li>
+              单击第一个目标片段，按住
+              <kbd>Shift</kbd>
+              继续选择其他目标。右键其中一个，点<strong>选择性粘贴属性</strong>。也可以从时间线省略号菜单打开片段操作。
+            </li>
+            <li>
+              检查已勾选的项目，只保留需要复制的属性，再点应用。浮剪会跳过不兼容或已锁定的片段，整批修改可以一次撤销。
+            </li>
+          </ol>
+          <p>
+            复制变换或声音时，会取右键位置的数值并覆盖目标片段相应的动画。如果想保留源片段的动态变化，选<strong>整段关键帧</strong>。同类素材会按目标时长缩放并替换整组关键帧，包括变换和音量。
+          </p>
+        </section>
+        <section id="merge">
+          <h2>如何合并两个视频，给接缝加转场？</h2>
+          <p>
+            把第一个视频放到时间线上，再点击媒体库的第二个视频，它会接在前一个视频后面。拖动片段可调整时间位置。打开磁吸后，靠近相邻片段边缘会自动对齐。按空格预览接缝。
+          </p>
+          <p>
+            把两个镜头放在同一条轨道上，首尾紧贴。选中其中一个，打开左侧<strong>转场</strong>。如果前后都有镜头，先选<strong>片段开头</strong>或<strong>片段结尾</strong>。点<strong>叠化</strong>，把时长调到
+            0.5
+            秒，退回接缝前按空格试看。满意后可点<strong>应用到整轨</strong>，让这条轨道上所有相接的镜头使用同一转场。
+          </p>
+        </section>
+        <section id="silence">
+          <h2>口播视频怎么自动剪掉停顿和静音？</h2>
+          <ol>
+            <li>
+              选中带声音的视频或音频，打开<strong>快剪</strong>里的<strong>剪掉静音</strong>，确认分析片段，点<strong>检测静音</strong>。检测使用原声，时间线上的音量设置不影响结果。
+            </li>
+            <li>
+              先调静音阈值、最短停顿和两侧留白，再逐条试听剪掉停顿后的衔接。若尾音被截断，可增加留白或调低阈值。调整参数后需要重新检查勾选项。
+            </li>
+            <li>
+              取消勾选想保留的停顿，点<strong>剪掉所选静音</strong>。当前轨道会合拢，其他轨道保持原位。建议先剪停顿，再配字幕和音乐。
+            </li>
+          </ol>
+        </section>
+        <section id="beats">
+          <h2>怎么让照片或视频跟着音乐节拍切换？</h2>
+          <p>
+            选中时间线上的配乐，打开<strong>快剪</strong>里的<strong>音乐卡点</strong>。点<strong>分析节拍</strong>查找重拍，或者选<strong
+              >固定 BPM</strong
+            >，输入歌曲速度并调整首拍偏移。切换太频繁时，可把取点间隔改为每 4 拍。
+          </p>
+          <p>
+            点<strong>添加节拍标记</strong>可先在时间线上对照节奏。选好要处理的画面轨道，点<strong>按拍分割</strong>只会增加切点，方便之后逐段换素材。
+          </p>
+          <p>
+            做照片卡点时，准备一条只有照片的轨道，点<strong>按拍排照片</strong>。至少需要两张照片，画面起止范围内的节拍点要够每次换图使用。照片顺序和整轨首尾时间不变。
+          </p>
+        </section>
+        <section id="still">
+          <h2>怎么让画面停两秒？怎样单独保存一帧做封面？</h2>
+          <p>
+            选中视频片段，把播放头移到想停住的画面，按 <kbd>Shift</kbd> +
+            <kbd>F</kbd> 定格。浮剪会插入一张持续 2
+            秒的静帧。拖动它的边缘可以调整时长。只有同轨后面的片段会顺延，请检查字幕和配乐是否还对得上。
+          </p>
+          <p>
+            如果只想要封面，按 <kbd>Shift</kbd> + <kbd>P</kbd> 下载当前预览的 PNG
+            截图。画面中显示的文字和特效也会一起保存。
+          </p>
+        </section>
+        <section id="subtitles">
+          <h2>视频怎么加字幕？可以导入 SRT 吗？</h2>
+          <p>
+            把播放头放到第一句话开始的位置，在<strong>文本</strong>里选<strong>添加字幕</strong>，在右侧输入文字。拖动预览中的文字可改变位置，拖动文字片段两端可调出现时长。手机上切换到<strong>属性</strong>编辑样式。
+          </p>
+          <p>
+            做片头时，选中文字片段，打开右侧<strong>动画</strong>，选择打字机或浮入等入场效果。把播放头移到文字片段开头再播放，就能看到文字出现的过程。
+          </p>
+          <p>
+            已有字幕文件时，点<strong>导入字幕</strong>并选择 UTF-8 编码的 SRT 或 WebVTT
+            文件。每句话都能单独修改。字幕会随视频一起导出。要得到独立文件，选中相应文字轨道中的任一片段，再点<strong
+              >导出 SRT</strong
+            >。
+          </p>
+          <p>
+            需要一次改很多句时，点<strong>批量编辑字幕</strong>。可查找替换、统一样式，或让字幕提前、推迟。比如所有字幕都晚半秒，输入
+            <strong>−0.5</strong
+            >，点<strong>整轨平移</strong>，再点<strong>应用</strong>。这些修改可以一次撤销。
+          </p>
+        </section>
+        <section id="fonts">
+          <h2>怎么给字幕用上自己电脑里的字体？</h2>
+          <p>
+            选中文字片段，在<strong>文字样式</strong>里点<strong>导入本地字体</strong>，选择
+            TTF、OTF、WOFF 或 WOFF2
+            文件。当前文字会换成新字体，项目里的其他字幕也能从<strong>字体</strong>列表选用它。
+          </p>
+          <p>
+            字体文件会随<a href="#backup">项目备份</a>一起保存。把备份发给别人前，请确认字体允许分享。
+          </p>
+        </section>
+        <section id="script">
+          <h2>已有口播文稿，怎样快速生成带时间轴的字幕？</h2>
+          <ol>
+            <li>
+              在时间线上选中口播片段，点<strong>文本</strong>里的<strong>文稿配字幕</strong>。粘贴已有文字，选按标点和换行断句，或自己一行写一句。长句会自动拆短。
+            </li>
+            <li>
+              选好字幕范围，可用所选片段、全片或入点到出点。要先快速排版，可按字数分配时间，或让每句等长。
+            </li>
+            <li>
+              需要跟读音对齐时，选<strong>按原声停顿</strong>并点<strong>分析停顿</strong>。浮剪只分析所选音视频在范围内的原声，用停顿估算时间，字幕内容取自粘贴的文稿。
+            </li>
+            <li>
+              检查分句和时间，点<strong>生成字幕</strong>。浮剪会另建文字轨道，原有字幕会保留。播放检查字幕，拖动片段边缘微调。
+            </li>
+          </ol>
+          <p>
+            语速变化大时，可以改用<strong>逐句打点</strong>。点<strong>开始打点</strong>，第一句从范围起点开始，每听到下一句就按一次空格，最后一句会持续到范围结束。
+          </p>
+        </section>
+        <section id="music">
+          <h2>如何给视频加背景音乐，又能听清人声？</h2>
+          <p>
+            在<strong>音频</strong>里试听配乐，点加号使用，也可以导入自己的音频。点绿色波形片段，把音量先降到
+            20%，再播放一段有人说话的内容，边听边调。拖动音乐右边缘，让它和画面同时结束。给音乐设置 1
+            秒淡出，收尾会更自然。
+          </p>
+        </section>
+        <section id="ducking">
+          <h2>怎样让背景音乐在说话时自动变小，停下来再恢复？</h2>
+          <p>
+            录屏讲解和口播可以用 BGM 自动闪避（Audio
+            Ducking）。先把旁白和配乐放在不同轨道上，让两段声音在时间线上重叠。
+          </p>
+          <ol>
+            <li>
+              打开<strong>快剪</strong>里的<strong>自动闪避</strong>。把<strong>人声来源</strong>设为旁白或带原声的视频，<strong>目标音乐</strong>选配乐片段或整条配乐轨。
+            </li>
+            <li>
+              点<strong>分析人声并预览</strong>，查看音量曲线。<strong>闪避音量</strong>设为 25%
+              时，讲话期间配乐会降到原音量的四分之一。句间音乐起伏太频繁时，调长<strong>连接停顿</strong>。
+            </li>
+            <li>
+              点<strong>应用闪避关键帧</strong>，播放试听。这会替换目标音乐已有的音量关键帧。想恢复原来的曲线，按
+              <kbd>Ctrl</kbd> + <kbd>Z</kbd> 撤销。
+            </li>
+          </ol>
+        </section>
+        <section id="voice">
+          <h2>怎样对着画面录旁白？</h2>
+          <p>
+            把播放头移到要开口的地方，打开左侧<strong>音频</strong>，点<strong>录制旁白</strong>并允许使用麦克风。录音时视频会静音预览。说完点<strong>停止录音</strong>，旁白就会加到开始录音的位置，原来的配乐不会被挤走。
+          </p>
+          <p>
+            录音时请留在音频面板。若浏览器无法调用麦克风，请用 HTTPS
+            或本机地址打开，并检查该网站的麦克风权限。
+          </p>
+        </section>
+        <section id="sound">
+          <h2>怎么提取视频原声，保存为 WAV？</h2>
+          <p>
+            选中有声音的视频，打开右侧<strong>音频</strong>，点<strong>分离音频</strong>。原声会出现在单独的音轨上，原视频片段自动静音。此时可以保留讲解的声音，换掉上方的视频画面。
+          </p>
+          <p>
+            只需要音频文件时，直接选中有声的视频或音频片段，点<strong>导出 WAV</strong
+            >。下载的文件只包含所选片段的声音，保留音量、变速和淡入淡出。要连同旁白和配乐一起保存，请用<a
+              href="#wav"
+              >整片混音导出</a
+            >。
+          </p>
+        </section>
+        <section id="equalizer">
+          <h2>录音低频太重，如何调整人声和左右声道？</h2>
+          <p>
+            选中音频或视频片段，打开右侧<strong>音频</strong>里的<strong>均衡与声像</strong>。先试听<strong>口播</strong>预设，再微调低频、中频和高频。遇到持续的低频轰鸣，可试试
+            <strong>低切 · 95 Hz</strong>。声像调成负值偏左，正值偏右，调回 0 居中。
+          </p>
+          <p>
+            这些设置会影响预览、导出的视频和整片 WAV 混音。右侧的单片段<strong>导出 WAV</strong
+            >不会应用均衡与声像。
+          </p>
+        </section>
+        <section id="transform">
+          <h2>怎么在预览画布上直接缩放、旋转和对齐画面？</h2>
+          <p>
+            暂停播放，点一下预览中的画中画、照片或文字，就能看到变换框（Transform
+            Gizmo）。拖动四角等比缩放，拖动短杆末端的手柄旋转。旋转时按住
+            <kbd>Shift</kbd>，角度会按 15° 递增或递减。
+          </p>
+          <p>
+            拖动框内的画面调整位置。靠近画布中心线、三分线或边缘时，会出现磁吸辅助线。想微调几像素，按住
+            <kbd>Alt</kbd> 拖动即可暂时关闭吸附。看不到变换框时，请检查轨道是否已锁定。
+          </p>
+        </section>
+        <section id="portrait">
+          <h2>怎么把横屏视频改成 9:16 竖屏？</h2>
+          <p>
+            在预览下方把比例从 16:9 改为
+            9:16。选中视频，打开<strong>画面</strong>。想铺满屏幕，选<strong>填充画布</strong>，调整位置
+            X 让人物居中。想保留完整画面，选<strong>完整显示</strong>。点时间线的空白区域还能设置背景色。
+          </p>
+          <p>
+            想用虚化背景填满空白，在<strong>画面</strong>的<strong>合成</strong>里打开<strong>模糊填充</strong>。浮剪会自动切到完整显示，在后方铺上模糊的画面。
+          </p>
+        </section>
+        <section id="graphics">
+          <h2>教程视频怎么画箭头、圈重点、加手绘标注和背景？</h2>
+          <p>
+            把播放头放到提示出现的时刻，打开<strong>图形</strong>。在<strong>标注</strong>里选箭头、圈选或聚光，也可以在<strong>形状</strong>里选实心或描边图形，或用<strong>手绘</strong>画出笔迹。调好颜色，点<strong>添加图层</strong>。
+          </p>
+          <p>
+            标注会变成独立的透明图片。拖动预览中的图形改变位置，拖动时间线片段两端控制显示时间。要让箭头移动，可加<a
+              href="#keys"
+              >关键帧</a
+            >。
+          </p>
+          <p>
+            做片头底图时，打开<strong>图形</strong>里的<strong>背景</strong>，选择纯色、渐变或图案，调整配色后点<strong>添加背景</strong>。背景铺在画面轨道下方，从播放头延续到片尾。看不到底图时，试着缩小上层画面。
+          </p>
+        </section>
+        <section id="effects">
+          <h2>如何裁掉黑边，做圆形画中画或加特效？</h2>
+          <p>
+            选中镜头，打开右侧<strong>裁剪</strong>，调整上、下、左、右的裁剪量。想做圆形画中画，先在背景视频上方添加一条视频轨道，把第二段素材放在上面。选中上层片段，将蒙版设为<strong>圆形</strong>，再切到<strong>画面</strong>缩小画面并调位置。
+          </p>
+          <p>
+            想给某个镜头加柔焦或暗角，在时间线上选中它，再点左侧<strong>特效</strong>，选择对应效果。
+          </p>
+        </section>
+        <section id="mosaic">
+          <h2>怎样给录屏里的账号或视频中的局部区域打马赛克？</h2>
+          <p>
+            选中需要处理的视频，在右侧<strong>裁剪</strong>底部找到<strong>局部马赛克</strong>，点<strong>添加马赛克</strong>。调整区域宽高，再调左侧和顶部位置，让方框覆盖目标。增大色块可以减少画面细节。
+          </p>
+          <p>
+            马赛克只处理当前片段的固定区域，不会自动跟随移动目标。目标移动时可按
+            <kbd>S</kbd> 分段，分别调整位置。分享前请检查整段成片，尤其是转场和切点附近。
+          </p>
+        </section>
+        <section id="keying">
+          <h2>怎么抠掉绿幕，换成自己的背景？</h2>
+          <p>
+            把背景素材放在下层，把绿幕视频放在上层，确保两段时间重叠。选中绿幕片段，在右侧<strong>裁剪</strong>里找到<strong>色度抠像</strong>，点<strong>启用抠像</strong>，选择要去掉的绿色。逐步加大容差，直到背景露出来。如果人物边缘也消失了，就把容差调低一点。
+          </p>
+        </section>
+        <section id="keys">
+          <h2>怎么用关键帧让镜头慢慢推近？</h2>
+          <ol>
+            <li>
+              选中照片或视频，定位到推近的起点。把缩放设为 100%，按 <kbd>K</kbd> 记录第一个关键帧。
+            </li>
+            <li>把播放头向后移两秒，仍留在同一片段内。把缩放改为 125%，浮剪会自动记录第二个关键帧。</li>
+            <li>回到起点按空格预览。选择<strong>缓入缓出</strong>，镜头开始和停下时就会更柔和。</li>
+          </ol>
+          <p>
+            位置、旋转、不透明度和音量也能这样调。比如选中配乐，在说话前记录原音量，移到说话时再把音量调低。在已有关键帧的位置再按
+            <kbd>K</kbd> 可以删除这一帧。
+          </p>
+        </section>
+        <section id="range">
+          <h2>怎样反复预览或只导出其中一段？</h2>
+          <p>
+            移动播放头到想保留的开头，按 <kbd>I</kbd> 标记入点，再移到结尾按 <kbd>O</kbd> 标记出点。按
+            <kbd>L</kbd> 打开循环播放，按空格就能反复检查这段画面和声音。再按 <kbd>L</kbd> 关闭循环。
+          </p>
+          <p>
+            点右上角<strong>导出</strong>，把<strong>导出范围</strong>选为<strong>入点至出点</strong>。这样可以单独发一小段给朋友看，不用删除前后的内容。要保存整条片子，改选<strong>完整时间线</strong>。
+          </p>
+        </section>
+        <section id="export">
+          <h2>怎样用 WebCodecs 离线快速导出无水印 MP4 或 WebM？</h2>
+          <p>
+            点右上角<strong>导出</strong>，确认范围，选择 MP4 或 WebM。第一次可以先试 720p、30 fps
+            和<strong>标准</strong>画质。可用格式取决于浏览器和系统的编码能力。没有 MP4 时，可选 WebM。
+          </p>
+          <p>
+            如果有两种导出方式，先选<strong>极速离线</strong>。看到 <strong>WebCodecs</strong>
+            提示后，点<strong>开始导出</strong>。浮剪会在本机逐帧编码，速度取决于设备和画面复杂度。可以切换标签页，完成前请别关闭剪辑器。
+          </p>
+          <p>
+            离线编码不可用时，浮剪会在浏览器支持的情况下自动改用
+            <strong>MediaRecorder</strong
+            >。看到<strong>实时录制</strong>提示后，请保持标签页可见，视频会按播放速度生成。如果提示只能导出无声视频，可换一种格式，或<a
+              href="#wav"
+              >另存音频</a
+            >。
+          </p>
+        </section>
+        <section id="wav">
+          <h2>怎么把整片的原声、旁白和配乐一起导出为 WAV？</h2>
+          <p>
+            点右上角<strong>导出</strong>，范围选<strong>完整时间线</strong>，格式选<strong
+              >WAV · 仅导出音频</strong
+            >，再点<strong>开始导出</strong>。浮剪会把可听轨道混成一个 48 kHz、16
+            位立体声文件。请先检查哪些轨道已静音或隐藏。
+          </p>
+          <p>
+            只想保存一段对话时，可先<a href="#range">标记入点和出点</a
+            >，再把导出范围改为<strong>入点至出点</strong>。只要单个片段的原声，可用<a href="#sound"
+              >片段的音频工具</a
+            >。
+          </p>
+        </section>
+        <section id="gif">
+          <h2>怎么把视频中的几秒做成循环 GIF 动图？</h2>
+          <p>
+            在时间线上用 <kbd>I</kbd> 和
+            <kbd>O</kbd> 框出一段动作，点<strong>导出</strong>。范围选<strong>入点至出点</strong>，格式选
+            <strong>GIF 动图</strong>。可以先用 270p 和 12 fps，点<strong>开始导出</strong>。
+          </p>
+          <p>
+            GIF 会无声循环播放，最长 30 秒。分辨率可选 180p、270p 或 360p，帧率可选 8、10、12、15 或 20
+            fps。尺寸越大、帧率越高，可导出的时长就越短。如果提示动图过大，请缩短选区、降低分辨率或降低帧率。
+          </p>
+        </section>
+        <section id="local">
+          <h2>文件会上传吗？下次怎么接着剪？</h2>
+          <p>
+            剪辑器不会上传你的素材。点项目名称，选择<strong>本机项目</strong>切换草稿。请用原来的设备、浏览器和网址打开。隐私窗口关闭、清除站点数据或浏览器回收存储空间都可能导致项目丢失。请保留原文件并及时导出成片。
+          </p>
+        </section>
+        <section id="backup">
+          <h2>如何保留旧版，换电脑或浏览器继续剪？</h2>
+          <p>
+            点顶部项目名称，选择<strong>创建项目副本</strong>，就能在同一浏览器里试剪另一个版本。要带走可继续编辑的项目，选择<strong>下载项目备份</strong>。生成的
+            <code>.floecut</code>
+            文件包含剪辑设置和导入的原始素材，包括本地字体、素材库中尚未使用的文件。分享前请检查内容。
+          </p>
+          <p>
+            把备份带到新设备，在浮剪的项目菜单中点<strong>从备份恢复</strong>，选择文件。恢复会新建一个独立项目，保留现有草稿。内置素材由应用提供，目标浏览器需要能解码导入的媒体。
+          </p>
+        </section>
+        <a class="start" href="./">开始剪辑视频</a>
+      </article>
+    </main>
+    <footer>
+      浮剪 FloeCut <a href="#contents">返回目录</a> <a href="./third-party-notices.txt">第三方许可</a>
+    </footer>
+  </body>
+</html>

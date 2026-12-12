@@ -1,0 +1,110 @@
+.preview-surface {
+  position: relative;
+  user-select: none;
+}
+.preview-surface canvas,
+.preview-surface .guides,
+.preview-gizmo {
+  position: absolute;
+  inset: 0;
+}
+.stage .preview-surface canvas {
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.preview-gizmo {
+  pointer-events: none;
+  overflow: clip;
+  overflow-clip-margin: 6px;
+  --gizmo-shadow: #100b24a6;
+}
+.gizmo-box {
+  position: absolute;
+  box-shadow:
+    inset 0 0 0 1px var(--accent),
+    0 0 0 1px var(--gizmo-shadow);
+}
+.gizmo-stem,
+.gizmo-x,
+.gizmo-y {
+  position: absolute;
+  background: var(--accent);
+  box-shadow: 0 0 2px var(--gizmo-shadow);
+}
+.gizmo-x {
+  top: 0;
+  height: 100%;
+  width: 1px;
+}
+.gizmo-y {
+  left: 0;
+  width: 100%;
+  height: 1px;
+}
+.gizmo-stem {
+  width: 1px;
+  height: 26px;
+  margin-top: -26px;
+  transform-origin: center bottom;
+}
+.gizmo-handle {
+  position: absolute;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+  touch-action: none;
+  border-radius: 5px;
+}
+.gizmo-handle::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: white;
+  box-shadow:
+    0 0 0 1px var(--violet),
+    0 1px 4px var(--gizmo-shadow);
+}
+.gizmo-handle.rotate {
+  left: 50%;
+  top: 0;
+  cursor: grab;
+  border-radius: 50%;
+}
+.gizmo-handle.rotate::before {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+.gizmo-handle:is(:hover, :focus-visible, :active)::before {
+  background: var(--accent);
+  box-shadow:
+    0 0 0 2px white,
+    0 1px 5px var(--gizmo-shadow);
+}
+.gizmo-readout {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-radius: 12px;
+  padding: 3px 10px;
+  color: #fff;
+  background: #111114eb;
+  box-shadow: 0 1px 5px var(--gizmo-shadow);
+  font-size: 12px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+@media (pointer: coarse) {
+  .gizmo-handle {
+    width: 30px;
+    height: 30px;
+  }
+  .gizmo-handle::before {
+    width: 11px;
+    height: 11px;
+  }
+}

@@ -1,0 +1,68 @@
+.star-prompt {
+  position: fixed;
+  z-index: 14;
+  right: 18px;
+  bottom: 18px;
+  width: min(342px, 100vw - 36px);
+  padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: linear-gradient(120deg, #b3a0ff0f, transparent 65%), var(--panel);
+  box-shadow:
+    0 0 0 1px #b3a0ff26,
+    0 8px 30px #0007;
+}
+.star-prompt h2 {
+  margin-right: 26px;
+}
+.star-prompt .tool {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  color: var(--dim);
+}
+.star-prompt p {
+  margin: 6px 0 14px;
+  color: var(--dim);
+  text-wrap: pretty;
+}
+.star-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.star-actions .primary,
+.star-actions .flat {
+  padding: 0 12px;
+  height: 34px;
+}
+.star-actions .primary svg {
+  width: 16px;
+  height: 16px;
+}
+.star-actions .flat {
+  color: var(--dim);
+}
+.top .repo-link:hover {
+  color: var(--accent);
+}
+@media (max-width: 900px) {
+  .star-prompt {
+    right: 12px;
+    bottom: calc(57px + env(safe-area-inset-bottom, 0px));
+    width: min(342px, 100vw - 24px);
+    padding-inline: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .star-prompt {
+    animation: star-arrive 220ms ease-out;
+  }
+}
+@keyframes star-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}

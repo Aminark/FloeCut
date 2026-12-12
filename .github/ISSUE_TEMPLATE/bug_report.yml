@@ -1,0 +1,77 @@
+name: 问题反馈 / Bug report
+description: 告诉我们如何重现问题。 / Help us reproduce a problem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        可以用中文或英文填写。请先尝试用内置的「加州海岸」示例重现问题。请勿上传私人素材或 `.floecut` 备份。
+
+        Write in English or Chinese. Please try the California Coast sample first. Never attach private footage or a `.floecut` backup.
+  - type: input
+    id: version
+    attributes:
+      label: 使用的版本 / FloeCut version
+      description: 如不清楚版本，填在线版或自部署即可。 / A release, commit, or just “online” or “self-hosted” is enough.
+      placeholder: 自部署 / Self-hosted, 0.3.0
+  - type: input
+    id: browser
+    attributes:
+      label: 浏览器和版本 / Browser and version
+      placeholder: Firefox 140.0
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: 操作系统和版本 / OS and version
+      placeholder: Windows 11 24H2
+    validations:
+      required: true
+  - type: input
+    id: media
+    attributes:
+      label: 素材格式和编码 / Media format and codecs
+      description: 如果知道，请附上时长和分辨率。 / Include duration and resolution if known.
+      placeholder: MP4 (H.264 + AAC), WebM (VP9 + Opus), MOV, 内置示例 / built-in sample
+  - type: dropdown
+    id: export
+    attributes:
+      label: 导出方式 / Export mode
+      options:
+        - 无关 / Not related to export
+        - 自动 / Auto
+        - WebCodecs 离线 / Offline WebCodecs
+        - MediaRecorder 实时 / Real-time MediaRecorder
+        - GIF 动图 / Animated GIF
+        - WAV 混音 / WAV mix
+        - WAV 单片段 / Single-clip WAV
+        - 不确定 / Unsure
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤 / Steps to reproduce
+      description: 请写明界面语言。导出问题请补充格式、分辨率和帧率。 / Include the UI language. For export issues, give the format, resolution and frame rate.
+      placeholder: |
+        1. 打开示例 / Open the sample
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期结果 / Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果 / Actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: 控制台错误 / Console errors
+      description: 只贴相关报错，先删去姓名、路径和私人链接。 / Paste only relevant errors. Remove names, file paths and private URLs.
+      render: text

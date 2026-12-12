@@ -1,0 +1,29 @@
+name: 功能建议 / Feature request
+description: 说说你想完成哪一步剪辑。 / Tell us what you want to do in the editor.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        中文或英文都可以。请用一个具体的剪辑任务说明，避免上传私人素材或项目备份。
+
+        Write in English or Chinese. Pick one editing task and leave private media and project backups out of the report.
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想完成什么，卡在哪里？ / What are you trying to do?
+      placeholder: 录制教程时，想把摄像头画面放在屏幕一角。 / I want to show my face in a corner while recording a tutorial.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 希望怎样操作？ / How should it work?
+      description: 从哪个面板开始，最后应看到或听到什么？ / Where would you start, and what would you expect to see or hear?
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: 目前的做法 / Current workaround
+      description: 现在多花了哪些时间或步骤？ / Which extra steps does this take today?

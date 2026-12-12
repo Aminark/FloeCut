@@ -1,0 +1,73 @@
+dialog:has(.finder) {
+  width: min(478px, 95vw);
+}
+.find-field,
+.find-results button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.find-field {
+  padding: 0 12px;
+  color: var(--dim);
+  background: var(--well);
+  border-radius: 7px;
+}
+.find-field:focus-within {
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.modal .find-field input {
+  margin: 0;
+  outline: none;
+  background: transparent;
+  padding: 0;
+}
+.find-field kbd {
+  white-space: nowrap;
+  font-size: 11px;
+}
+.find-results {
+  overflow: auto;
+  margin-top: 14px;
+  max-height: min(46vh, 365px);
+}
+.find-results button {
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: 6px;
+  text-align: left;
+}
+.find-results small {
+  margin-left: auto;
+  color: var(--dim);
+  font-size: 12px;
+}
+.find-results button.current {
+  background: #342b4c;
+  color: var(--accent);
+}
+.find-results button:hover {
+  background: #383840;
+}
+.find-results svg {
+  height: 14px;
+  color: var(--dim);
+}
+.find-results p {
+  padding: 12px;
+}
+.top .tool.find-open {
+  gap: 6px;
+  white-space: nowrap;
+}
+@media (min-width: 1160px) {
+  .top .tool.find-open {
+    width: auto;
+    padding: 0 10px;
+  }
+}
+@media (max-width: 1159px) {
+  .find-open span {
+    display: none;
+  }
+}

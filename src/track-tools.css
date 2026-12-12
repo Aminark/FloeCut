@@ -1,0 +1,171 @@
+.track-label.track-options {
+  padding-inline: 10px;
+  gap: 2px;
+}
+.track-row .track-label.track-options::before {
+  display: none;
+}
+.track-trigger {
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 4px;
+  gap: 3px;
+  justify-content: flex-start;
+  color: #e2e2ed;
+  border-radius: 5px;
+}
+.track-trigger:hover {
+  color: var(--accent);
+  background: var(--well);
+}
+.track-trigger span,
+.track-menu strong,
+.track-origin {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.track-trigger span {
+  font-size: 12px;
+}
+.track-trigger svg:first-child {
+  width: 17px;
+}
+.track-trigger svg:last-child {
+  width: 11px;
+  color: var(--dim);
+}
+.track-trigger span + svg {
+  display: none;
+}
+.track-options.named {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: 20px 24px;
+  justify-items: center;
+  align-content: center;
+  row-gap: 0;
+}
+.track-options.named .track-trigger {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 20px;
+  justify-content: space-between;
+}
+.track-options.named .track-trigger svg {
+  display: block;
+}
+.track-options.named .tool {
+  height: 24px;
+}
+.timeline .edit-options {
+  max-height: 45dvh;
+  overflow: auto;
+}
+dialog.track-menu {
+  position: fixed;
+  inset: auto;
+  width: min(224px, calc(100vw - 16px));
+  max-height: calc(100dvh - 16px);
+  margin: 0;
+  padding: 5px;
+  border-radius: 9px;
+  background: #242429;
+  box-shadow: 0 10px 36px #0009;
+  overscroll-behavior: contain;
+}
+.track-menu::backdrop {
+  background: transparent;
+}
+.track-menu strong {
+  display: block;
+  padding: 5px 10px 7px;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 500;
+}
+.track-menu button {
+  display: flex;
+  width: 100%;
+  height: 31px;
+  padding-inline: 10px;
+  justify-content: flex-start;
+  gap: 10px;
+  border-radius: 5px;
+  font-size: 13px;
+}
+.track-menu button:enabled:hover {
+  background: #383841;
+}
+.track-menu button svg {
+  width: 15px;
+  color: var(--dim);
+}
+.track-menu button:enabled:hover svg {
+  color: currentColor;
+}
+.track-menu button small {
+  margin-left: auto;
+  font-size: 11px;
+  color: var(--dim);
+}
+.track-menu hr {
+  border: 0;
+  border-top: 1px solid #393941;
+  margin: 5px;
+}
+.lane-input {
+  padding-inline: 11px;
+}
+.style-picker {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 16px;
+}
+.style-picker button {
+  padding: 9px;
+  justify-content: flex-start;
+  font-size: 13px;
+  border-radius: 6px;
+  background: var(--well);
+}
+.style-picker button span {
+  display: inline-grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border: 1px solid #74717f;
+  border-radius: 4px;
+}
+.style-picker svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+.style-picker button[aria-pressed='true'] {
+  background: #3c3359;
+}
+.style-picker button[aria-pressed='true'] span {
+  background: var(--accent);
+  color: var(--shade);
+  border-color: transparent;
+}
+@media (max-width: 900px) {
+  .track-label.track-options {
+    padding-inline: 4px;
+    gap: 1px;
+  }
+  .track-trigger {
+    padding: 0;
+    gap: 1px;
+  }
+}
+@media (max-width: 360px) {
+  .style-picker button {
+    padding-inline: 4px;
+    gap: 3px;
+    font-size: 12px;
+  }
+}

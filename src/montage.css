@@ -1,0 +1,223 @@
+dialog:has(.montage) {
+  width: min(790px, 95vw);
+  max-height: 94dvh;
+}
+.montage {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 22px 26px;
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+.montage-themes {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.montage-themes button {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex-direction: column;
+  gap: 5px;
+  aspect-ratio: 1.86;
+  border-radius: 9px;
+  text-shadow: 0 2px 10px #08071199;
+}
+.montage-themes button[aria-pressed='true'] {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.montage-themes img,
+.montage-themes button::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+}
+.montage-themes button::after {
+  z-index: -1;
+  background: linear-gradient(#12111a18, #12111a70);
+}
+.montage-themes button:hover::after {
+  opacity: 0.6;
+}
+.montage-themes strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 92%;
+  font-size: clamp(14px, 3.5vw, 26px);
+}
+.montage-themes small {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.26em;
+}
+.montage-themes svg {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  padding: 3px;
+  border-radius: 50%;
+  color: #171425;
+  background: var(--accent);
+  stroke-width: 3;
+}
+.montage-settings {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+  color: #c2c1cc;
+}
+.montage-settings > label,
+.montage-settings p {
+  margin: 0;
+}
+.montage-settings p {
+  font-size: 12px;
+}
+.montage-config {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+}
+.montage-audio,
+.montage-settings .montage-original,
+.montage-actions,
+.montage-list > div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.montage-audio .tool {
+  margin-top: 7px;
+  background: var(--well);
+}
+.montage-settings input[type='checkbox'] {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent);
+}
+.montage-picker {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.montage-actions b,
+.montage-footer span {
+  margin-right: auto;
+}
+.montage-actions button {
+  font-size: 12px;
+  gap: 5px;
+  color: var(--dim);
+  min-height: 25px;
+}
+.montage-actions input[hidden] {
+  display: none;
+}
+.montage-actions button:last-child {
+  color: var(--accent);
+}
+.montage-actions svg,
+.montage-list span svg {
+  width: 14px;
+  height: 14px;
+}
+.montage-actions button:hover {
+  color: white;
+}
+.montage-list {
+  margin-top: 9px;
+  height: 265px;
+  overflow-y: auto;
+  background: #131316;
+  border-radius: 8px;
+  padding: 4px;
+}
+.montage-list > div {
+  gap: 2px;
+  min-height: 50px;
+  border-radius: 6px;
+  padding: 0 4px;
+}
+.montage-list > div:hover {
+  background: #ffffff09;
+}
+.montage-list img {
+  width: 52px;
+  height: 34px;
+  border-radius: 4px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.montage-list button[aria-pressed] {
+  flex: 1;
+  min-width: 0;
+  justify-content: start;
+  font-size: 12px;
+}
+.montage-list button[aria-pressed='false'] {
+  color: var(--dim);
+}
+.montage-list span:first-child {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: var(--well);
+  border-radius: 50%;
+}
+.montage-list [aria-pressed='true'] span:first-child {
+  background: #40365d;
+  color: #decfff;
+}
+.montage-list span:last-child {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.montage-empty {
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  color: var(--accent);
+}
+.montage-footer {
+  flex-wrap: wrap;
+}
+.montage-footer span {
+  font-size: 12px;
+  color: var(--dim);
+}
+@media (max-width: 680px) {
+  .montage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .montage-list {
+    height: 170px;
+  }
+  .montage-themes {
+    gap: 7px;
+  }
+  .montage-themes button {
+    aspect-ratio: 1.35;
+  }
+  .montage-themes svg,
+  .montage-themes small {
+    display: none;
+  }
+  .montage-footer span {
+    width: 100%;
+  }
+}

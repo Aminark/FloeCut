@@ -1,0 +1,122 @@
+.transitions {
+  font-size: 12px;
+}
+.transition-pair,
+.transition-position,
+.transition-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.transition-position {
+  padding: 3px;
+  margin-bottom: 12px;
+  border-radius: 7px;
+  color: var(--dim);
+  background: var(--well);
+}
+.transition-position button {
+  flex: 1;
+  height: 25px;
+  border-radius: 5px;
+}
+.transition-position button[aria-pressed='true'] {
+  color: #ebe4ff;
+  background: #49405f;
+}
+.transition-pair,
+.transition-notice {
+  color: #c2c1cb;
+  margin-bottom: 10px;
+}
+.transition-pair span {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.transition-pair svg {
+  width: 15px;
+  color: var(--accent);
+}
+.transitions .prop > span {
+  flex-basis: 30px;
+}
+.transition-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  margin: 14px 0;
+}
+.transition-options button {
+  position: relative;
+  flex-direction: column;
+  gap: 5px;
+  color: #ceced8;
+}
+.transition-options canvas {
+  width: 100%;
+  display: block;
+  border-radius: 6px;
+  background: var(--well);
+}
+.transition-options button[aria-pressed='true'],
+.transition-options button:hover:not(:disabled) {
+  color: var(--accent);
+}
+.transition-options button[aria-pressed='true'] canvas,
+.transition-options button:hover:not(:disabled) canvas {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+.transition-options svg {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  padding: 3px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: var(--shade);
+  stroke-width: 3;
+}
+.transition-actions button {
+  flex: 1;
+  font-size: 12px;
+  font-weight: 500;
+  gap: 4px;
+  padding: 0 3px;
+}
+.transition-actions {
+  padding: 6px 0;
+  background: var(--panel);
+}
+.transition-actions button:first-child {
+  color: #c4b4ff;
+  background: #322b48;
+}
+.transition-actions button:first-child:hover:not(:disabled) {
+  background: #42385f;
+}
+.transition-actions svg {
+  width: 14px;
+}
+.clear-transitions {
+  width: 100%;
+  color: var(--dim);
+  padding: 12px 0;
+}
+.clear-transitions:hover {
+  color: var(--ink);
+}
+@media (min-width: 901px) {
+  .transition-options {
+    grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+    gap: 9px;
+    margin: 10px 0;
+  }
+}
+@media (min-width: 560px) and (max-width: 900px) {
+  .transition-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
