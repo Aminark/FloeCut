@@ -21,6 +21,7 @@ import {
   LockKeyholeOpen,
   Maximize,
   BookmarkPlus,
+  ListVideo,
   FoldHorizontal,
   ChevronDown,
   MousePointer2,
@@ -268,7 +269,13 @@ function Head({ scale }: { scale: number }) {
   )
 }
 
-export function Timeline({ showTransitions }: { showTransitions: () => void }) {
+export function Timeline({
+  showTransitions,
+  showMarkers,
+}: {
+  showTransitions: () => void
+  showMarkers?: () => void
+}) {
   const p = useEditor((s) => s.project)
   const chosen = useEditor(selected)
   const canUndo = useEditor((s) => s.undo.length > 0),
@@ -682,6 +689,9 @@ export function Timeline({ showTransitions }: { showTransitions: () => void }) {
         <Tool title={t('添加或移除标记 (M)', 'Add or remove marker (M)')} onClick={mark}>
           <BookmarkPlus />
         </Tool>
+        <Tool title={t('标记与章节', 'Markers and chapters')} onClick={showMarkers}>
+          <ListVideo />
+        </Tool>
         <Tool
           title={t('设置入点 (I)', 'Set In (I)')}
           onClick={() => setRange('start')}
@@ -811,9 +821,10 @@ export function Timeline({ showTransitions }: { showTransitions: () => void }) {
               ))}
               {p.markers.map((m) => (
                 <button
-                  className="marker"
+                  className={p.markerLabels?.[m] ? 'marker named' : 'marker'}
                   key={m}
                   title={
+                    (p.markerLabels?.[m] ? p.markerLabels[m] + ' · ' : '') +
                     timecode(m) +
                     ' · ' +
                     t('跳转到标记，双击删除', 'Jump to marker. Double-click to remove.')

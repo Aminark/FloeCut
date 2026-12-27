@@ -136,6 +136,14 @@ function validate(p: Manifest, bodySize: number) {
   check(p && typeof p.name === 'string' && p.name.trim().length && ratios.includes(p.ratio))
   check(typeof p.background === 'string' && /^#[a-f\d]{6}$/i.test(p.background))
   check(Array.isArray(p.markers) && p.markers.every((n) => Number.isFinite(n) && n >= 0))
+  if (p.markerLabels !== undefined) {
+    const labels = p.markerLabels
+    check(labels && typeof labels === 'object' && !Array.isArray(labels))
+    const times = new Set(p.markers.map(String))
+    for (const [key, name] of Object.entries(labels)) {
+      check(times.has(key) && typeof name === 'string' && name.length <= 120 && !/[\r\n]/.test(name))
+    }
+  }
   if (p.range !== undefined)
     check(p.range && typeof p.range === 'object' && Object.values(p.range).every(Number.isFinite))
   uniqueIds(p.tracks)
@@ -210,6 +218,7 @@ export function copyProject(p: Project, label = t('副本', 'Copy')): Project {
       asset: c.asset === undefined ? undefined : assets.get(c.asset),
     })),
     markers: [...p.markers],
+    markerLabels: p.markerLabels && { ...p.markerLabels },
   }
 }
 

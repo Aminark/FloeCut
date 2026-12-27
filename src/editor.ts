@@ -20,7 +20,7 @@ import {
 import type { Project, Clip, Asset, TrackKind } from './model'
 import { changeClip } from './keyframes'
 import { duplicateGroup, removeClips } from './groups'
-import { toggleMarker } from './markers'
+import { labelsFor, toggleMarker } from './markers'
 
 type Recent = { id: string; name: string }
 type SaveState = 'saved' | 'saving' | 'failed'
@@ -135,6 +135,7 @@ function checkpoint(p: Project) {
 export function commit(changes: Partial<Project>, selection?: string) {
   const s = current()
   const project = { ...s.project, ...changes }
+  if (changes.markers || changes.markerLabels) project.markerLabels = labelsFor(project)
   if (project.ratio !== s.project.ratio) {
     const [w, h] = dimensions(s.project.ratio)
     const [newW, newH] = dimensions(project.ratio)

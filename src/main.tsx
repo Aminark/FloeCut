@@ -329,6 +329,7 @@ function App() {
       </div>
       <Timeline
         key={id}
+        showMarkers={() => open('markers')}
         showTransitions={() => {
           setTab('transitions')
           setMobile('library')

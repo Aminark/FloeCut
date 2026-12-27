@@ -12,8 +12,9 @@ import { Modal, Select, Tool } from './ui'
 import { notifyExportSuccess } from './StarPrompt'
 
 import { Montage } from './Montage'
+import { MarkerPanel } from './MarkerPanel'
 import './export.css'
-export type DialogName = 'new' | 'rename' | 'projects' | 'keys' | 'export' | 'montage'
+export type DialogName = 'new' | 'rename' | 'projects' | 'keys' | 'export' | 'montage' | 'markers'
 type Props = { close: () => void }
 
 const keys = () => [
@@ -71,6 +72,7 @@ export function Dialog({ type, close }: { type: DialogName } & Props) {
   }
   if (type === 'export') return <Export close={close} />
   if (type === 'montage') return <Montage close={close} />
+  if (type === 'markers') return <MarkerPanel close={close} />
   if (type === 'keys')
     return (
       <Modal title={t('键盘快捷键', 'Keyboard shortcuts')} close={close}>

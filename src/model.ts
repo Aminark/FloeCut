@@ -162,6 +162,7 @@ export interface Project {
   assets: Asset[]
   fonts?: ProjectFont[]
   markers: number[]
+  markerLabels?: Record<number, string>
   range?: { start?: number; end?: number }
 }
 

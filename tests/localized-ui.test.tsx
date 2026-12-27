@@ -65,6 +65,7 @@ it.each([
   ['new', '未命名项目', 'Untitled project'],
   ['rename', '重命名项目', 'Rename project'],
   ['projects', '本机项目', 'Local projects'],
+  ['markers', '标记与章节', 'Markers and chapters'],
   ['export', '导出范围', 'Export range'],
   ['montage', '海岸来信', 'Coastal Postcards'],
 ] as const)('translates the %s dialog', (type, zh, en) => {

@@ -1,0 +1,55 @@
+.marker.named {
+  background: var(--accent);
+  height: 16px;
+}
+dialog:has(.marker-panel) {
+  width: min(580px, 96vw);
+}
+.marker-panel {
+  font-variant-numeric: tabular-nums;
+}
+.marker-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.marker-list {
+  max-height: 38dvh;
+  overflow: auto;
+  padding: 0;
+  margin-top: 10px;
+}
+.marker-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px;
+}
+.marker-list li > button:first-child {
+  color: #edbb5d;
+  font-size: 12px;
+  height: 32px;
+  padding: 0 5px;
+  border-radius: 5px;
+}
+.marker-list li.named > button:first-child {
+  color: var(--accent);
+}
+.marker-list li > button[aria-current],
+.marker-list li > button:hover {
+  background: var(--well);
+}
+.marker-list li > input {
+  margin: 0;
+  height: 34px;
+}
+@media (max-width: 520px) {
+  dialog:has(.marker-panel) .modal {
+    padding: 14px;
+  }
+  .marker-list li {
+    gap: 4px;
+  }
+}
