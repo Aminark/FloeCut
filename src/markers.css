@@ -8,6 +8,16 @@ dialog:has(.marker-panel) {
 .marker-panel {
   font-variant-numeric: tabular-nums;
 }
+.marker-panel textarea {
+  margin-top: 8px;
+  display: block;
+  width: 100%;
+  resize: vertical;
+  border-radius: 7px;
+  background: var(--shade);
+  line-height: 1.8;
+  padding: 10px;
+}
 .marker-actions {
   display: flex;
   flex-wrap: wrap;

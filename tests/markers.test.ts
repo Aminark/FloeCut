@@ -1,7 +1,33 @@
 import { expect, it } from 'vitest'
-import { labelsFor, toggleMarker } from '../src/markers'
+import { labelsFor, mergeChapters, toggleMarker } from '../src/markers'
 import { copyProject, createBackup, readBackup } from '../src/backup'
 import { sample } from '../src/model'
+
+it('merges pasted chapters by frame, reporting renamed markers and retaining beats', () => {
+  const source = { markers: [7, 0, 5], markerLabels: { 0: 'Old' } }
+  const input = '\uFEFF00:00 Opening title\r\n00:05 海岸\n\n00:00:01:15 Turn\n1:00:01.5 End'
+  const result = mergeChapters(source, input, 4000)
+  expect(result).toEqual({
+    count: 4,
+    replaced: 1,
+    draft: {
+      markers: [0, 1.5, 5, 7, 3601.5],
+      markerLabels: { 0: 'Opening title', 1.5: 'Turn', 5: '海岸', 3601.5: 'End' },
+    },
+  })
+  expect(source.markerLabels[0]).toBe('Old')
+})
+
+it.each([
+  '00:00.010 Duplicate',
+  '00:10 End',
+  '00:60 Bad',
+  '1:30:60 Test',
+  '00:03',
+  '00:01 ' + 'a'.repeat(121),
+])('rejects the complete list on an invalid line %s', (line) => {
+  expect(mergeChapters({ markers: [] }, '00:00 Start\n\n' + line, 10)).toEqual({ error: 3 })
+})
 
 it('discards removed titles and whitespace without modifying the original snapshot', () => {
   const markerLabels = { 0: ' Title ', 1: ' ', 2: 'Lost' }

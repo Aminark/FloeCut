@@ -1,4 +1,5 @@
 import { frame, type Project } from './model'
+import { parsePosition } from './timeInput'
 
 export type MarkerSet = Pick<Project, 'markers' | 'markerLabels'>
 
@@ -19,4 +20,32 @@ export function toggleMarker(markers: number[], time: number, total: number) {
   const match = markers.find((n) => frame(n) === frame(at))
   if (match !== undefined) return markers.filter((n) => n !== match)
   return [...markers, at].sort((a, b) => a - b)
+}
+
+// A bad line never produces a partial import. Matching positions rename an
+// existing marker, so importing a revised list doesn't create duplicate ticks.
+export function mergeChapters(source: MarkerSet, input: string, total: number) {
+  const markers = new Map(source.markers.map((n) => [frame(n), n]))
+  const markerLabels = { ...source.markerLabels }
+  const seen = new Set<number>()
+  let replaced = 0
+  const lines = input.split(/\r\n?|\n/)
+  for (const [index, raw] of lines.entries()) {
+    if (!raw.trim()) continue
+    const match = /^((?:\d+:){1,3}\d{2}(?:\.\d{1,3})?)\s+(.+)$/.exec(raw.trim())
+    if (!match || match[2].length > 120) return { error: index + 1 } as const
+    const time = parsePosition(match[1], 0, total)
+    if (time === undefined || time >= total || seen.has(time)) return { error: index + 1 } as const
+    const at = markers.get(time) ?? time
+    if (markerLabels[at] && markerLabels[at] !== match[2]) replaced++
+    markers.set(time, at)
+    markerLabels[at] = match[2]
+    seen.add(time)
+  }
+  if (!seen.size) return { error: 1 } as const
+  return {
+    count: seen.size,
+    replaced,
+    draft: { markers: [...markers.values()].sort((a, b) => a - b), markerLabels },
+  } as const
 }
