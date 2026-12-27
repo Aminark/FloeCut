@@ -813,13 +813,15 @@ export function Timeline({ showTransitions }: { showTransitions: () => void }) {
                 <button
                   className="marker"
                   key={m}
-                  title={t('跳转到标记，双击删除', 'Jump to marker. Double-click to remove.')}
+                  title={
+                    timecode(m) +
+                    ' · ' +
+                    t('跳转到标记，双击删除', 'Jump to marker. Double-click to remove.')
+                  }
                   style={{ left: m * scale }}
-                  onPointerDown={(e) => {
-                    e.stopPropagation()
-                    seek(m)
-                  }}
-                  onDoubleClick={mark}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => seek(m)}
+                  onDoubleClick={() => commit({ markers: p.markers.filter((n) => n !== m) })}
                 />
               ))}
             </div>

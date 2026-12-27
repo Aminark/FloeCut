@@ -20,6 +20,7 @@ import {
 import type { Project, Clip, Asset, TrackKind } from './model'
 import { changeClip } from './keyframes'
 import { duplicateGroup, removeClips } from './groups'
+import { toggleMarker } from './markers'
 
 type Recent = { id: string; name: string }
 type SaveState = 'saved' | 'saving' | 'failed'
@@ -288,12 +289,8 @@ export function edit(action: 'split' | 'duplicate' | 'delete' | 'ripple') {
 }
 
 export function mark() {
-  const {
-    project: { markers },
-    time,
-  } = current()
-  const without = markers.filter((m) => Math.abs(m - time) > 0.02)
-  commit({ markers: without.length === markers.length ? [...markers, frame(time)] : without })
+  const { project, time } = current()
+  commit({ markers: toggleMarker(project.markers, time, duration(project)) })
 }
 
 let saveTimer: number
