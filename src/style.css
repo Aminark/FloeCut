@@ -723,8 +723,15 @@ textarea,
   color: var(--accent);
   font-weight: 700;
 }
-.time span {
+.time > span {
   color: #676771;
+}
+.time > button:hover {
+  text-decoration: underline;
+}
+.time dialog {
+  font-size: 13px;
+  letter-spacing: normal;
 }
 .playback {
   gap: 8px;

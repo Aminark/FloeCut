@@ -36,6 +36,7 @@ import { clamp, dimensions, duration, end, ratios, timecode, type Clip, type Rat
 import { attach, pause, playPause, textBounds } from './player'
 import { Tool, Select } from './ui'
 import { addFiles } from './Library'
+import { TimeJump } from './TimeJump'
 
 function skip(next: boolean) {
   const { project, time } = current()
@@ -221,13 +222,23 @@ function Gizmo({
 }
 
 function Clock() {
+  const [jump, setJump] = useState(false)
   const seconds = useEditor((s) => s.time),
     length = useEditor((s) => duration(s.project))
   return (
     <div className="time">
-      <strong>{timecode(seconds)}</strong>
+      <button
+        title={t('跳转到时间', 'Go to time')}
+        onClick={() => {
+          pause()
+          setJump(true)
+        }}
+      >
+        <strong>{timecode(seconds)}</strong>
+      </button>
       <span>/</span>
       {timecode(length)}
+      {jump && <TimeJump close={() => setJump(false)} />}
     </div>
   )
 }
