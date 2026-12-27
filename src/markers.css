@@ -24,6 +24,39 @@ dialog:has(.marker-panel) {
   align-items: center;
   gap: 8px;
 }
+.marker-actions > button {
+  flex: none;
+  padding-inline: 10px;
+  min-height: 32px;
+  border-radius: 6px;
+}
+.marker-actions b {
+  margin-right: auto;
+  font-size: 13px;
+}
+.chapter-strip {
+  position: relative;
+  overflow: hidden;
+  height: 27px;
+  border-radius: 5px;
+  margin: 16px 0 8px;
+  background: var(--shade);
+}
+.chapter-strip span {
+  position: absolute;
+  line-height: 27px;
+  font-size: 12px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  text-indent: 7px;
+  color: #dccfff;
+  background: #4a3e72;
+  border-left: 2px solid var(--shade);
+}
+.chapter-strip span:nth-child(even) {
+  background: #353044;
+}
 .marker-list {
   max-height: 38dvh;
   overflow: auto;

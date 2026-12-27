@@ -1,7 +1,29 @@
-import { frame, type Project } from './model'
+import { frame, timecode, type Project } from './model'
 import { parsePosition } from './timeInput'
 
 export type MarkerSet = Pick<Project, 'markers' | 'markerLabels'>
+
+export function chapters(source: MarkerSet, total: number) {
+  const names = labelsFor(source) ?? {}
+  const times = Object.keys(names)
+    .map(Number)
+    .filter((n) => n < total)
+    .sort((a, b) => a - b)
+  return times.map((start, i) => ({ start, end: times[i + 1] ?? total, title: names[start] }))
+}
+
+// Text is portable to the second. Preserve fractional edit points in the file
+// so importing the list again recovers the same 30 fps positions.
+export function chapterText(items: ReturnType<typeof chapters>, precise: boolean) {
+  return items
+    .map(({ start, title }) => {
+      const seconds = Math.floor(start)
+      const ms = Math.round((start - seconds) * 1000)
+      const fraction = precise && ms ? '.' + String(ms).padStart(3, '0') : ''
+      return timecode(seconds, false) + fraction + ' ' + title
+    })
+    .join('\n')
+}
 
 export function labelsFor({ markers, markerLabels }: MarkerSet) {
   if (!markerLabels) return

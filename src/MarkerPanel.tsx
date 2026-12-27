@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
-import { BookmarkPlus, Trash2 } from 'lucide-react'
+import { BookmarkPlus, Copy, Download, Trash2 } from 'lucide-react'
+import { triggerDownload } from './download'
 import { commit, current, seek, useEditor } from './editor'
 import { t } from './i18n'
-import { mergeChapters, type MarkerSet } from './markers'
+import { chapters, chapterText, mergeChapters, type MarkerSet } from './markers'
 import { duration, frame, timecode } from './model'
 import { Modal, Tool } from './ui'
 import './markers.css'
@@ -20,9 +21,42 @@ export function MarkerPanel({ close }: { close: () => void }) {
   const [input, setInput] = useState('')
   const result = paste && input.trim() ? mergeChapters(draft, input, total) : undefined
   const [conflict, setConflict] = useState(false)
+  const [status, setStatus] = useState('')
+  const list = chapters(draft, total)
+  const sameSecond = list.some(
+    ({ start }, i) => i > 0 && Math.floor(start) === Math.floor(list[i - 1].start),
+  )
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(chapterText(list, sameSecond))
+      setStatus(
+        sameSecond
+          ? t(
+              '同一秒有多个章节，已保留毫秒。',
+              'Multiple chapters in one second. Copied with milliseconds.',
+            )
+          : t('已复制整秒时间戳。', 'Copied timestamps in whole seconds.'),
+      )
+    } catch {
+      setStatus(
+        t('无法访问剪贴板，请下载 TXT。', 'Clipboard unavailable. Download the TXT file instead.'),
+      )
+    }
+  }
+  function download() {
+    const url = URL.createObjectURL(
+      new Blob([chapterText(list, true)], { type: 'text/plain;charset=utf-8' }),
+    )
+    try {
+      triggerDownload(url, project.name + '-chapters.txt')
+    } finally {
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000)
+    }
+  }
   const fields = useRef(new Map<number, HTMLInputElement>())
   function change(next: MarkerSet) {
     setDraft(next)
+    setStatus('')
     setDirty(true)
   }
   function add(time: number) {
@@ -156,6 +190,37 @@ export function MarkerPanel({ close }: { close: () => void }) {
                 )
               })}
             </ul>
+            {list.length > 0 && (
+              <div className="chapter-output">
+                <div className="chapter-strip" aria-hidden="true">
+                  {list.map(({ title, start, end }) => (
+                    <span
+                      key={start}
+                      style={{
+                        left: (start / total) * 100 + '%',
+                        width: ((end - start) / total) * 100 + '%',
+                      }}
+                    >
+                      {title}
+                    </span>
+                  ))}
+                </div>
+                <div className="marker-actions">
+                  <b>
+                    {t(`${list.length} 个章节`, `${list.length} chapter${list.length === 1 ? '' : 's'}`)}
+                  </b>
+                  <button className="flat" onClick={copy}>
+                    <Copy />
+                    {t('复制时间戳', 'Copy timestamps')}
+                  </button>
+                  <button className="flat" onClick={download}>
+                    <Download />
+                    {t('下载 TXT', 'Download TXT')}
+                  </button>
+                </div>
+                {status && <p role="status">{status}</p>}
+              </div>
+            )}
             {conflict && (
               <p className="danger" role="alert">
                 {t('项目已修改，请重新打开标记列表。', 'Project changed. Reopen the marker list.')}

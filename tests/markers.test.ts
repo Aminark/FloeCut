@@ -1,7 +1,20 @@
 import { expect, it } from 'vitest'
-import { labelsFor, mergeChapters, toggleMarker } from '../src/markers'
+import { chapters, chapterText, labelsFor, mergeChapters, toggleMarker } from '../src/markers'
 import { copyProject, createBackup, readBackup } from '../src/backup'
 import { sample } from '../src/model'
+
+it('sorts only named chapters in the timeline and preserves precise points on export', () => {
+  const source = {
+    markers: [3601, 1 / 30, 0, 120, 4000, 4001],
+    markerLabels: { 0: 'Start', [1 / 30]: 'Cut', 3601: 'Last', 4000: 'End', 4001: 'Old' },
+  }
+  const list = chapters(source, 4000)
+  expect(list.map((c) => c.end)).toEqual([1 / 30, 3601, 4000])
+  expect(chapterText(list, false)).toBe('00:00 Start\n00:00 Cut\n01:00:01 Last')
+  expect(chapterText(list, true)).toContain('00:00.033 Cut')
+  const restored = mergeChapters({ markers: [] }, chapterText(list, true), 4000)
+  expect(chapters(restored.draft!, 4000)).toEqual(list)
+})
 
 it('merges pasted chapters by frame, reporting renamed markers and retaining beats', () => {
   const source = { markers: [7, 0, 5], markerLabels: { 0: 'Old' } }
