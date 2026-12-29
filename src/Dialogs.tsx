@@ -13,6 +13,7 @@ import { notifyExportSuccess } from './StarPrompt'
 
 import { Montage } from './Montage'
 import { MarkerPanel } from './MarkerPanel'
+import { chapters } from './markers'
 import './export.css'
 export type DialogName = 'new' | 'rename' | 'projects' | 'keys' | 'export' | 'montage' | 'markers'
 type Props = { close: () => void }
@@ -182,7 +183,9 @@ function Export({ close }: Props) {
   const [gifSize, setGifSize] = useState(270)
   const [quality, setQuality] = useState(1)
   const region = workRange(project)
-  const [part, setPart] = useState(!!region)
+  const [part, setPart] = useState(region ? 'range' : 'all')
+  const sections = useMemo(() => chapters(project, duration(project)), [project])
+  const chapter = sections.find((c) => part === 'chapter-' + c.start)
   const [videoFps, setVideoFps] = useState(30)
   const [gifFps, setGifFps] = useState(12)
   const [offline, setOffline] = useState<OfflineFormats>({})
@@ -204,7 +207,7 @@ function Export({ close }: Props) {
     }
   }, [w, h, videoFps, quality])
   const recorder = useMemo(() => availableFormats(w, h, videoFps, quality), [w, h, videoFps, quality])
-  const range = part && region ? region : { start: 0, end: duration(project) }
+  const range = chapter ?? (part === 'range' && region ? region : { start: 0, end: duration(project) })
   const needsAudio = hasProjectAudio(project, range)
   const videos = videoFormats(offline, recorder, needsAudio)
   // Keep the resolution picker accessible if the current settings exceed the device's limits.
@@ -228,7 +231,12 @@ function Export({ close }: Props) {
   const useRealtime = recordable && (!fast || realtime)
   const size = gif ? gifSize : videoSize
   const fps = gif ? gifFps : videoFps
-  const [name, setName] = useState(project.name)
+  const [customName, setName] = useState<string>()
+  const name =
+    customName ??
+    (chapter
+      ? (project.name + ' - ' + (sections.indexOf(chapter) + 1) + ' ' + chapter.title).slice(0, 90)
+      : project.name)
   const [progress, setProgress] = useState<number>()
   const [error, setError] = useState('')
   const [url, setUrl] = useState('')
@@ -252,7 +260,7 @@ function Export({ close }: Props) {
         size,
         ctrl.signal,
         setProgress,
-        part ? region : undefined,
+        range,
         fps,
         quality,
         useRealtime ? 'realtime' : 'auto',
@@ -345,14 +353,23 @@ function Export({ close }: Props) {
             {t('导出范围', 'Export range')}
             <Select
               aria-label={t('导出范围', 'Export range')}
-              value={part ? 'range' : 'all'}
-              onChange={(e) => setPart(e.target.value === 'range')}
+              value={part}
+              onChange={(e) => setPart(e.target.value)}
             >
               <option value="all">{t('完整时间线', 'Full timeline')}</option>
               {region && (
                 <option value="range">
                   {t('入点至出点', 'In to Out')}　{timecode(region.start)} – {timecode(region.end)}
                 </option>
+              )}
+              {sections.length > 0 && (
+                <optgroup label={t('按章节导出', 'Export a chapter')}>
+                  {sections.map(({ start, end, title }, index) => (
+                    <option key={start} value={'chapter-' + start}>
+                      {index + 1}. {title}　{timecode(start)} – {timecode(end)}
+                    </option>
+                  ))}
+                </optgroup>
               )}
             </Select>
           </label>

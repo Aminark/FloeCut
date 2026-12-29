@@ -81,6 +81,24 @@ it('translates project actions, preview controls, timeline tooltips and source e
   bilingual(<SourceViewer asset={asset} close={noop} />, '检测镜头切换', 'Detect scenes')
 })
 
+it('offers only named chapters alongside the original selection in the export dialog', () => {
+  update({
+    project: {
+      ...current().project,
+      range: { start: 1, end: 2 },
+      markers: [0, 1, 4],
+      markerLabels: { 0: 'Intro', 4: 'Coast' },
+    },
+  })
+  const dialog = <Dialog type="export" close={noop} />
+  bilingual(dialog, '按章节导出', 'Export a chapter')
+  const markup = renderToStaticMarkup(dialog)
+  expect(markup).toContain('1. Intro')
+  expect(markup).toContain('2. Coast')
+  expect(markup).not.toContain('chapter-1"')
+  expect(markup).toContain('value="range" selected')
+})
+
 it('translates the inspector as the selection changes, preserving project content', () => {
   const { project } = current()
   bilingual(<Inspector />, '添加关键帧', 'Add keyframe')
