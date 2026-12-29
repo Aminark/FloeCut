@@ -1,11 +1,14 @@
 import { t } from './i18n'
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Download, Upload } from 'lucide-react'
 import { commit, current, seek, selected, tell, useEditor } from './editor'
 import { makeClip, uid, dimensions } from './model'
-import type { Track } from './model'
-import { parseSubtitles, formatSrt } from './subtitles'
+import type { Project, Track } from './model'
+import { parseSubtitles, formatSrt, formatVtt } from './subtitles'
 import { triggerDownload } from './download'
+import { laneName } from './trackTools'
+import { Modal, Select } from './ui'
 
 export function captionStyle() {
   const [w, h] = dimensions(current().project.ratio)
@@ -50,21 +53,88 @@ async function importCaptions(file: File) {
   }
 }
 
+export function CaptionExport({
+  project,
+  initialTrack,
+  close,
+}: {
+  project: Project
+  initialTrack?: string
+  close: () => void
+}) {
+  const [trackId, setTrackId] = useState(initialTrack)
+  const [format, setFormat] = useState('srt')
+  const tracks = project.tracks
+    .filter((track) => track.kind === 'text')
+    .map((track) => ({
+      track,
+      clips: project.clips
+        .filter((c) => c.track === track.id && c.text.trim())
+        .sort((a, b) => a.start - b.start),
+    }))
+    .filter(({ clips }) => clips.length)
+  const source = tracks.find(({ track }) => track.id === trackId) ?? tracks[0]
+  const cues = source?.clips ?? []
+  function download() {
+    const body = format === 'vtt' ? formatVtt(cues) : formatSrt(cues)
+    if (!body) return tell(t('请先添加字幕', 'Add captions first'))
+    const blob =
+      format === 'vtt'
+        ? new Blob([body], { type: 'text/vtt;charset=utf-8' })
+        : new Blob(['\uFEFF', body], { type: 'text/plain;charset=utf-8' })
+    const href = URL.createObjectURL(blob)
+    try {
+      triggerDownload(href, project.name + '.' + format)
+      close()
+    } finally {
+      window.setTimeout(() => URL.revokeObjectURL(href), 30000)
+    }
+  }
+  return (
+    <Modal title={t('导出字幕', 'Export captions')} close={close}>
+      <span>{t('文字轨道', 'Text track')}</span>
+      <Select
+        aria-label={t('选择文字轨道', 'Choose text track')}
+        value={source?.track.id ?? ''}
+        onChange={(e) => setTrackId(e.target.value)}
+      >
+        {tracks.map(({ track, clips }) => (
+          <option key={track.id} value={track.id}>
+            {laneName(project.tracks, track)} · {clips[0].text.slice(0, 32)}
+          </option>
+        ))}
+      </Select>
+      <p>{t('字幕格式', 'Caption format')}</p>
+      <Select
+        aria-label={t('字幕格式', 'Caption format')}
+        value={format}
+        onChange={(e) => setFormat(e.target.value)}
+      >
+        <option value="srt">SubRip (.srt)</option>
+        <option value="vtt">WebVTT (.vtt)</option>
+      </Select>
+      <p role="status">
+        {t(`共 ${cues.length} 条字幕`, `${cues.length} ${cues.length === 1 ? 'caption' : 'captions'}`)}
+      </p>
+      <footer>
+        <button className="secondary" onClick={close}>
+          {t('取消', 'Cancel')}
+        </button>
+        <button className="primary" onClick={download} disabled={!cues.length}>
+          <Download />
+          {t('下载', 'Download')} {format.toUpperCase()}
+        </button>
+      </footer>
+    </Modal>
+  )
+}
+
 export function Captions() {
   const input = useRef<HTMLInputElement>(null)
+  const [open, setOpen] = useState(false)
   const clip = useEditor(selected)
   const project = useEditor((s) => s.project)
-  const track =
-    clip && !clip.asset
-      ? clip.track
-      : project.tracks.find((t) => t.kind === 'text' && project.clips.some((c) => c.track === t.id))?.id
-  function download() {
-    const body = formatSrt(project.clips.filter((c) => c.track === track))
-    if (!body) return tell(t('请先添加字幕', 'Add captions first'))
-    const href = URL.createObjectURL(new Blob(['\uFEFF', body], { type: 'text/plain;charset=utf-8' }))
-    triggerDownload(href, project.name + '.srt')
-    window.setTimeout(() => URL.revokeObjectURL(href), 30000)
-  }
+  const enabled = project.clips.some((c) => !c.asset && c.text.trim())
   return (
     <>
       <input
@@ -89,14 +159,19 @@ export function Captions() {
         </button>
         <button
           className="import"
-          disabled={!track}
-          title={t('将选中的文字轨道导出为 SRT', 'Export selected text track as SRT')}
-          onClick={download}
+          disabled={!enabled}
+          title={t('选择文字轨道并导出字幕', 'Choose a text track and export captions')}
+          onClick={() => setOpen(true)}
         >
           <Download />
-          {t('导出 SRT', 'Export SRT')}
+          {t('导出字幕', 'Export captions')}
         </button>
       </div>
+      {open &&
+        createPortal(
+          <CaptionExport project={project} initialTrack={clip?.track} close={() => setOpen(false)} />,
+          document.body,
+        )}
     </>
   )
 }

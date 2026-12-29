@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatSrt, parseSubtitles } from '../src/subtitles'
+import { formatSrt, formatVtt, parseSubtitles } from '../src/subtitles'
 import { setLanguage } from '../src/i18n'
 
 setLanguage('zh')
@@ -59,6 +59,24 @@ describe('字幕导入', () => {
     expect(parseSubtitles(bad + '\n\n00:03.000 --> 00:04.000\n有效')).toEqual([
       { start: 3, length: 1, text: '有效' },
     ])
+  })
+})
+
+describe('WebVTT 导出', () => {
+  it('保留跨小时的相邻字幕和字面量，用点分隔毫秒', () => {
+    const cues = [
+      { start: 3599.999, length: 0.001, text: '风 & 海\n<第一幕>' },
+      { start: 3600, length: 0.25, text: '山 --> 湖' },
+    ]
+    const body = formatVtt([...cues].reverse())
+    expect(body).toBe(
+      'WEBVTT\n\n00:59:59.999 --> 01:00:00.000\n风 &amp; 海\n&lt;第一幕&gt;\n\n01:00:00.000 --> 01:00:00.250\n山 --&gt; 湖\n',
+    )
+    expect(parseSubtitles(body)).toEqual(cues)
+  })
+
+  it('没有有效字幕时不写文件头', () => {
+    expect(formatVtt([{ start: 2, length: Infinity, text: '无效' }])).toBe('')
   })
 })
 

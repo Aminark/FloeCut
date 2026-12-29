@@ -70,22 +70,31 @@ export function parseSubtitles(text: string): Cue[] {
   return cues
 }
 
-function timestamp(ms: number) {
+function timestamp(ms: number, decimal: '.' | ',') {
   const fields = [Math.floor(ms / 3600000), Math.floor(ms / 60000) % 60, Math.floor(ms / 1000) % 60]
   return (
     fields.map((value) => String(value).padStart(2, '0')).join(':') +
-    ',' +
+    decimal +
     String(ms % 1000).padStart(3, '0')
   )
 }
 
-export function formatSrt(cues: Cue[]): string {
+function orderedCues(cues: Cue[]) {
   return cues
     .filter(
       (cue) =>
-        cue.text.trim() && cue.start >= 0 && cue.length > 0 && Number.isFinite(cue.start + cue.length),
+        cue.text.trim() &&
+        cue.start >= 0 &&
+        cue.length > 0 &&
+        Number.isSafeInteger(Math.round((cue.start + cue.length) * 1000)),
     )
     .sort((a, b) => a.start - b.start)
+}
+
+function timedText(cues: Cue[], web: boolean) {
+  const newline = web ? '\n' : '\r\n'
+  const decimal = web ? '.' : ','
+  return orderedCues(cues)
     .map((cue, index) => {
       const start = Math.round(cue.start * 1000)
       const end = Math.max(start + 1, Math.round((cue.start + cue.length) * 1000))
@@ -95,8 +104,18 @@ export function formatSrt(cues: Cue[]): string {
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/\r\n?/g, '\n')
-        .replace(/\n(?:[ \t]*\n)*/g, '\r\n')
-      return [index + 1, timestamp(start) + ' --> ' + timestamp(end), text].join('\r\n')
+        .replace(/\n(?:[ \t]*\n)*/g, newline)
+      const timing = timestamp(start, decimal) + ' --> ' + timestamp(end, decimal)
+      return (web ? '' : index + 1 + newline) + timing + newline + text
     })
-    .join('\r\n\r\n')
+    .join(newline + newline)
+}
+
+export function formatSrt(cues: Cue[]) {
+  return timedText(cues, false)
+}
+
+export function formatVtt(cues: Cue[]) {
+  const body = timedText(cues, true)
+  return body && 'WEBVTT\n\n' + body + '\n'
 }
