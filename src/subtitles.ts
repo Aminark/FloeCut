@@ -20,6 +20,16 @@ function plainText(body: string) {
     .trim()
 }
 
+function parseTiming(line: string) {
+  if (!line.includes('-->')) return
+  const timing = line.trim().match(/^(\S+?)\s*-->\s*(\S+)(?:\s+.*)?$/)
+  if (!timing) return
+  const start = milliseconds(timing[1])
+  const end = milliseconds(timing[2])
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start) return
+  return { start: start / 1000, length: (end - start) / 1000 }
+}
+
 export function parseSubtitles(text: string): Cue[] {
   const cues: Cue[] = []
   const blocks = text
@@ -28,16 +38,27 @@ export function parseSubtitles(text: string): Cue[] {
     .split(/\n(?:[ \t]*\n)+/)
   for (const block of blocks) {
     const lines = block.trim().split('\n')
-    if (/^(WEBVTT|NOTE|STYLE|REGION)(?:\s|$)/.test(lines[0])) continue
+    if (/^WEBVTT(?:\s|$)/.test(lines[0])) lines.shift()
+    if (!lines.length || /^(NOTE|STYLE|REGION)(?:\s|$)/.test(lines[0])) continue
     // 时间行之前允许有一行 SRT 序号或 WebVTT 标识。
-    const index = lines[0].includes('-->') ? 0 : 1
-    const timing = lines[index]?.trim().match(/^(\S+?)\s*-->\s*(\S+)(?:\s+.*)?$/)
+    let index = lines[0].includes('-->') ? 0 : 1
+    let timing = parseTiming(lines[index] ?? '')
     if (!timing) continue
-    const start = milliseconds(timing[1])
-    const end = milliseconds(timing[2])
-    if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || end <= start) continue
-    const body = plainText(lines.slice(index + 1).join('\n'))
-    if (body) cues.push({ start: start / 1000, length: (end - start) / 1000, text: body })
+    // Some subtitle tools omit blank separators. Only consume a numeric line as
+    // an index when it continues a numbered sequence and follows actual text.
+    let number = index && /^\d+$/.test(lines[0]) ? Number(lines[0]) : undefined
+    for (let i = index + 1; i <= lines.length; i++) {
+      const next = i < lines.length ? parseTiming(lines[i]) : undefined
+      if (!next && i < lines.length) continue
+      const numbered =
+        next && number !== undefined && i > index + 2 && lines[i - 1].trim() === String(number + 1)
+      const body = plainText(lines.slice(index + 1, numbered ? i - 1 : i).join('\n'))
+      if (body) cues.push({ ...timing, text: body })
+      if (!next) break
+      timing = next
+      index = i
+      number = numbered ? Number(lines[i - 1]) : undefined
+    }
   }
   if (!cues.length)
     throw new Error(

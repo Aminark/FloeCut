@@ -5,6 +5,31 @@ import { setLanguage } from '../src/i18n'
 setLanguage('zh')
 
 describe('字幕导入', () => {
+  it('空行缺失时按时间行恢复相邻字幕，保留数字正文和普通箭头', () => {
+    const srt = [
+      '7',
+      '00:00:00,000 --> 00:00:01,200',
+      'A --> B',
+      '8',
+      '00:00:01,200 --> 00:00:02,500',
+      '9',
+      '00:00:02,500 --> 00:00:03,000',
+      '结尾',
+    ].join('\r')
+    expect(parseSubtitles(srt)).toEqual([
+      { start: 0, length: 1.2, text: 'A --> B' },
+      { start: 1.2, length: 1.3, text: '9' },
+      { start: 2.5, length: 0.5, text: '结尾' },
+    ])
+  })
+
+  it('WebVTT 文件头后未留空行时读出首句，同时忽略包含时间的注释', () => {
+    const result = parseSubtitles(
+      'WEBVTT\nintro\n00:00.000 --> 00:01.000\n第一行\n00:01.000 --> 00:02.000\n第二行\n\nNOTE\n00:02.000 --> 00:03.000\n注释',
+    )
+    expect(result.map((cue) => cue.text)).toEqual(['第一行', '第二行'])
+  })
+
   it('兼容带 BOM、序号与换行的中文 SRT，保留多行正文', () => {
     const srt =
       '\uFEFF1\r\n00:00:01,250 --> 00:00:03,000\r\n<i>海边</i>\r\n第二行\r\n \r\n2\r\n00:00:03,010 --> 00:00:04,110\r\n日落'
