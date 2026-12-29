@@ -5,7 +5,7 @@ import { Download, Upload } from 'lucide-react'
 import { commit, current, seek, selected, tell, useEditor } from './editor'
 import { makeClip, uid, dimensions } from './model'
 import type { Project, Track } from './model'
-import { parseSubtitles, formatSrt, formatVtt } from './subtitles'
+import { parseSubtitles, formatSrt, formatTranscript, formatVtt } from './subtitles'
 import { triggerDownload } from './download'
 import { laneName } from './trackTools'
 import { Modal, Select } from './ui'
@@ -64,6 +64,7 @@ export function CaptionExport({
 }) {
   const [trackId, setTrackId] = useState(initialTrack)
   const [format, setFormat] = useState('srt')
+  const [copied, setCopied] = useState('')
   const tracks = project.tracks
     .filter((track) => track.kind === 'text')
     .map((track) => ({
@@ -75,8 +76,17 @@ export function CaptionExport({
     .filter(({ clips }) => clips.length)
   const source = tracks.find(({ track }) => track.id === trackId) ?? tracks[0]
   const cues = source?.clips ?? []
+  const stringify = format === 'txt' ? formatTranscript : format === 'vtt' ? formatVtt : formatSrt
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(stringify(cues))
+      setCopied(t('已复制到剪贴板', 'Copied to clipboard'))
+    } catch {
+      setCopied(t('无法访问剪贴板，请下载文件', 'Clipboard unavailable. Download the file instead.'))
+    }
+  }
   function download() {
-    const body = format === 'vtt' ? formatVtt(cues) : formatSrt(cues)
+    const body = stringify(cues)
     if (!body) return tell(t('请先添加字幕', 'Add captions first'))
     const blob =
       format === 'vtt'
@@ -96,7 +106,10 @@ export function CaptionExport({
       <Select
         aria-label={t('选择文字轨道', 'Choose text track')}
         value={source?.track.id ?? ''}
-        onChange={(e) => setTrackId(e.target.value)}
+        onChange={(e) => {
+          setCopied('')
+          setTrackId(e.target.value)
+        }}
       >
         {tracks.map(({ track, clips }) => (
           <option key={track.id} value={track.id}>
@@ -108,17 +121,24 @@ export function CaptionExport({
       <Select
         aria-label={t('字幕格式', 'Caption format')}
         value={format}
-        onChange={(e) => setFormat(e.target.value)}
+        onChange={(e) => {
+          setCopied('')
+          setFormat(e.target.value)
+        }}
       >
         <option value="srt">SubRip (.srt)</option>
         <option value="vtt">WebVTT (.vtt)</option>
+        <option value="txt">
+          {t('纯文稿，无时间码 (.txt)', 'Plain transcript, no timestamps (.txt)')}
+        </option>
       </Select>
       <p role="status">
-        {t(`共 ${cues.length} 条字幕`, `${cues.length} ${cues.length === 1 ? 'caption' : 'captions'}`)}
+        {copied ||
+          t(`共 ${cues.length} 条字幕`, `${cues.length} ${cues.length === 1 ? 'caption' : 'captions'}`)}
       </p>
       <footer>
-        <button className="secondary" onClick={close}>
-          {t('取消', 'Cancel')}
+        <button className="secondary" onClick={copy} disabled={!cues.length}>
+          {t('复制', 'Copy')} {format.toUpperCase()}
         </button>
         <button className="primary" onClick={download} disabled={!cues.length}>
           <Download />

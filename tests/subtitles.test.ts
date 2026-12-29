@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatSrt, formatVtt, parseSubtitles } from '../src/subtitles'
+import { formatSrt, formatTranscript, formatVtt, parseSubtitles } from '../src/subtitles'
 import { setLanguage } from '../src/i18n'
 
 setLanguage('zh')
@@ -60,6 +60,16 @@ describe('字幕导入', () => {
       { start: 3, length: 1, text: '有效' },
     ])
   })
+})
+
+it('按时间输出纯文稿，保留原文中的换行、标点和字面量，跳过空行', () => {
+  const cues = [
+    { start: 5, length: 1, text: ' <A> & B ' },
+    { start: 1, length: 2, text: ' 海边\n旅行。' },
+    { start: 4, length: 1, text: '  ' },
+  ]
+  expect(formatTranscript(cues)).toBe('海边\r\n旅行。\r\n<A> & B')
+  expect(cues[0].start).toBe(5)
 })
 
 describe('WebVTT 导出', () => {

@@ -119,3 +119,9 @@ export function formatVtt(cues: Cue[]) {
   const body = timedText(cues, true)
   return body && 'WEBVTT\n\n' + body + '\n'
 }
+
+export function formatTranscript(cues: Cue[]) {
+  return orderedCues(cues)
+    .map(({ text }) => text.trim().replace(/\r\n?|\n/g, '\r\n'))
+    .join('\r\n')
+}
