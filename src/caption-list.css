@@ -52,6 +52,7 @@ dialog:has(.caption-batch) {
 }
 @media (min-width: 561px) {
   .caption-batch .batch-replace .secondary,
+  .caption-batch .batch-timing button,
   .caption-batch .batch-offset button,
   .caption-batch .batch-settings button {
     width: 145px;
@@ -60,7 +61,7 @@ dialog:has(.caption-batch) {
 .batch-rows {
   border-block: 1px solid var(--line);
   margin-top: 16px;
-  max-height: min(43dvh, 96dvh - 336px);
+  max-height: min(43dvh, 96dvh - 390px);
   min-height: 78px;
   padding-block: 8px;
   overflow-y: auto;
@@ -108,6 +109,35 @@ dialog:has(.caption-batch) {
 .batch-row.found textarea {
   box-shadow: inset 3px 0 #f0be71;
 }
+.batch-timing,
+.modal .batch-timing label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0;
+  min-width: 0;
+  white-space: nowrap;
+}
+.batch-timing {
+  margin-top: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.modal .batch-timing input {
+  width: 95px;
+  max-width: 100%;
+}
+.batch-timing > span {
+  min-width: 36px;
+  color: var(--accent);
+}
+.caption-batch .batch-timing button {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.batch-warning,
+.batch-timing button:enabled svg {
+  color: #f0be71;
+}
 .batch-status {
   min-height: 18px;
   margin-top: 9px;
@@ -135,7 +165,7 @@ dialog:has(.caption-batch) {
   }
   .batch-settings svg,
   .batch-replace .secondary svg,
-  .batch-row svg,
+  .batch-row button > span > svg,
   .batch-offset span:last-of-type {
     display: none;
   }
@@ -153,5 +183,17 @@ dialog:has(.caption-batch) {
   }
   .batch-search-nav {
     justify-content: space-around;
+  }
+  .batch-timing,
+  .modal .batch-timing label {
+    gap: 6px;
+    font-size: 12px;
+  }
+  .modal .batch-timing label {
+    display: block;
+  }
+  .batch-timing > span,
+  .batch-timing button svg {
+    display: none;
   }
 }

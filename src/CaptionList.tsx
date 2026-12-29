@@ -1,10 +1,18 @@
 import { t } from './i18n'
 import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Captions, ChevronDown, ChevronUp, LocateFixed, Paintbrush, ReplaceAll } from 'lucide-react'
+import {
+  Captions,
+  ChevronDown,
+  ChevronUp,
+  LocateFixed,
+  Paintbrush,
+  ReplaceAll,
+  TriangleAlert,
+} from 'lucide-react'
 import { commit, current, locked, seek, selected, tell, update, useEditor } from './editor'
 import { end, type Clip } from './model'
-import { stepCaption } from './captionReview'
+import { captionIssue, retimeCaption, stepCaption } from './captionReview'
 import { laneName } from './trackTools'
 import { Modal, Select, Tool } from './ui'
 import './caption-list.css'
@@ -16,6 +24,44 @@ function stamp(seconds: number) {
   if (ms >= 3600000) parts.unshift(Math.floor(ms / 3600000))
   return (
     parts.map((n) => String(n).padStart(2, '0')).join(':') + '.' + String(ms % 1000).padStart(3, '0')
+  )
+}
+
+function CueTime({
+  label,
+  seconds,
+  disabled,
+  apply,
+}: {
+  label: string
+  seconds: number
+  disabled?: boolean
+  apply: (seconds: number) => void
+}) {
+  const [draft, setDraft] = useState<string>()
+  return (
+    <label>
+      {label}
+      <input
+        type="number"
+        min={0}
+        step={0.001}
+        disabled={disabled}
+        value={draft ?? +seconds.toFixed(3)}
+        onChange={(e) => setDraft(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') e.currentTarget.blur()
+          if (e.key === 'Escape') {
+            e.preventDefault()
+            setDraft(undefined)
+          }
+        }}
+        onBlur={() => {
+          if (draft !== undefined && draft !== '' && +draft !== +seconds.toFixed(3)) apply(+draft)
+          setDraft(undefined)
+        }}
+      />
+    </label>
   )
 }
 
@@ -43,6 +89,30 @@ function CaptionEditor({ close }: { close: () => void }) {
   const activeRow = rows.find((c) => c.id === active) ?? rows[0]
   const matches = find ? rows.filter((c) => c.text.includes(find)) : []
   const hits = matches.length
+  const issues = new Map<Clip, string>()
+  for (const c of rows) {
+    const reason = captionIssue(c)
+    if (reason) issues.set(c, reason)
+  }
+
+  function review() {
+    const target = stepCaption([...issues.keys()], cursor, 1)
+    if (!target) return
+    locate(target)
+    setMessage('#' + (rows.indexOf(target) + 1) + ' · ' + issues.get(target))
+  }
+  function retime(edge: 'start' | 'end', seconds: number) {
+    if (track.locked) return
+    const next = retimeCaption(rows, activeRow, edge, seconds)
+    if (!next)
+      return setMessage(
+        t(
+          '请至少保留一帧，并避免与前后字幕重叠',
+          'Keep at least one frame and avoid overlapping adjacent captions.',
+        ),
+      )
+    change([next], stamp(next.start) + ' – ' + stamp(end(next)))
+  }
 
   function change(items: Clip[], notice = '') {
     const next = new Map(drafts)
@@ -236,7 +306,13 @@ function CaptionEditor({ close }: { close: () => void }) {
                 title={t('定位到字幕起点', 'Jump to caption start')}
               >
                 <span>
-                  <LocateFixed />
+                  {issues.has(c) ? (
+                    <span className="batch-warning" title={issues.get(c)}>
+                      <TriangleAlert />
+                    </span>
+                  ) : (
+                    <LocateFixed />
+                  )}
                   {i + 1}
                 </span>
                 <span>
@@ -253,19 +329,50 @@ function CaptionEditor({ close }: { close: () => void }) {
                 onFocus={() => {
                   setActive(c.id)
                   setCursor(c.id)
+                  setMessage('')
                 }}
                 onChange={(e) => change([{ ...c, text: e.target.value }])}
               />
             </div>
           ))}
         </div>
+        <div className="batch-timing">
+          <span>#{rows.indexOf(activeRow) + 1}</span>
+          <CueTime
+            key={activeRow.id + '-start'}
+            label={t('起点 (秒)', 'Start (s)')}
+            seconds={activeRow.start}
+            disabled={track.locked}
+            apply={(seconds) => retime('start', seconds)}
+          />
+          <CueTime
+            key={activeRow.id + '-end'}
+            label={t('终点 (秒)', 'End (s)')}
+            seconds={end(activeRow)}
+            disabled={track.locked}
+            apply={(seconds) => retime('end', seconds)}
+          />
+          <button
+            className="secondary"
+            disabled={!issues.size}
+            onClick={review}
+            title={t(
+              '定位下一条空白、行数过多或语速过快的字幕',
+              'Jump to the next empty, multi-line or fast caption',
+            )}
+          >
+            <TriangleAlert />
+            {t(`${issues.size} 条待检查`, `Review (${issues.size})`)}
+          </button>
+        </div>
         <div className="batch-status" role="status">
-          {track.locked && !find
-            ? t('此轨道已锁定，仅可查看和定位', 'Track locked. You can view and jump to captions.')
-            : message ||
-              (find
+          {message ||
+            (track.locked && !find
+              ? t('此轨道已锁定，仅可查看和定位', 'Track locked. You can view and jump to captions.')
+              : find
                 ? t(`本轨匹配 ${hits} 条`, `Matches on this track · ${hits}`)
-                : t(
+                : issues.get(activeRow) ||
+                  t(
                     '点击左侧时间定位，选中文字可作为样式参考',
                     'Click a time to jump. Select a caption to copy its style.',
                   ))}
