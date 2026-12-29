@@ -1,8 +1,9 @@
 import { promisifyRequest } from 'idb-keyval'
 import { builtins } from './media'
-import { normalizeClip, type Asset, type Project, type ProjectFont } from './model'
+import { normalizeClip, uid, type Asset, type Project, type ProjectFont } from './model'
 
-type Recent = Pick<Project, 'id' | 'name'> & { media?: string[] }
+export type Recent = Pick<Project, 'id' | 'name'> & { media?: string[]; revision?: string }
+export class StaleProject extends Error {}
 type Media = Pick<Asset, 'thumb' | 'frames' | 'peaks'> & { file: File }
 type Metadata = Omit<Project, 'assets' | 'fonts'> & {
   assets: Omit<Asset, 'src' | keyof Media>[]
@@ -67,15 +68,19 @@ export async function recentProjects(onBlocked?: () => void) {
 
 // Read the index inside the write transaction, even when another tab is editing.
 // Legacy entries have no media references until their inline files are migrated.
-async function write(id: string, project?: Project) {
+async function write(id: string, project?: Project, expected?: string) {
   const next = project && splitProject(project)
   const db = await database()
   const tx = db.transaction(['edits', 'media'], 'readwrite')
   const edits = tx.objectStore('edits')
   const media = tx.objectStore('media')
   const list = await recent(edits)
+  const entry = list.find((p) => p.id === id)
+  // A legacy entry with no token still exists. A missing entry may have
+  // been deleted in another tab. Compare before changing any media keys.
+  if (expected !== undefined && (!entry || (entry.revision ?? '') !== expected)) throw new StaleProject()
   const rest = list.filter((p) => p.id !== id)
-  const previous = list.find((p) => p.id === id)?.media ?? []
+  const previous = entry?.media ?? []
   const shared = new Set(rest.flatMap((p) => p.media ?? []))
   try {
     if (next) {
@@ -84,7 +89,7 @@ async function write(id: string, project?: Project) {
         if (!known.has(key) && !shared.has(key)) media.put(data, key)
       }
       edits.put(next.edits, id)
-      rest.unshift({ id, name: next.edits.name, media: [...next.media.keys()] })
+      rest.unshift({ id, name: next.edits.name, media: [...next.media.keys()], revision: uid() })
     } else edits.delete(id)
     for (const key of previous) {
       if (!next?.media.has(key) && !shared.has(key)) media.delete(key)
@@ -98,14 +103,20 @@ async function write(id: string, project?: Project) {
   return rest
 }
 
-export const saveProject = (p: Project) => write(p.id, p)
-export const deleteProject = (id: string) => write(id)
+export const saveProject = (p: Project, expected?: string) => write(p.id, p, expected)
+export const deleteProject = (id: string, expected?: string) => write(id, undefined, expected)
 
 export async function loadProject(id: string): Promise<Project | undefined> {
+  return (await loadSnapshot(id))?.project
+}
+
+export async function loadSnapshot(id: string) {
   const db = await database()
   const tx = db.transaction(['edits', 'media'])
-  const p: Metadata | Project | undefined = await promisifyRequest(tx.objectStore('edits').get(id))
+  const edits = tx.objectStore('edits')
+  const p: Metadata | Project | undefined = await promisifyRequest(edits.get(id))
   if (!p) return
+  const revision = (await recent(edits)).find((row) => row.id === id)?.revision ?? ''
   async function read(key: string): Promise<Media> {
     const data = await promisifyRequest(tx.objectStore('media').get(key))
     if (!data?.file) throw new Error()
@@ -125,5 +136,5 @@ export async function loadProject(id: string): Promise<Project | undefined> {
   })
   const fonts = p.fonts?.map(async (f) => ({ ...f, file: (await read(f.id)).file }))
   const [loaded, faces] = await Promise.all([Promise.all(assets), fonts && Promise.all(fonts)])
-  return { ...p, clips, assets: loaded, fonts: faces }
+  return { project: { ...p, clips, assets: loaded, fonts: faces }, revision }
 }

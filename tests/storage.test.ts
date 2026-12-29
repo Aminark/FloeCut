@@ -13,7 +13,7 @@ import {
 } from '../src/editor'
 import { makeFont } from '../src/fonts'
 import { blankProject, makeClip, sample, type Project } from '../src/model'
-import { deleteProject, loadProject, recentProjects, saveProject } from '../src/storage'
+import { deleteProject, loadProject, recentProjects, saveProject, StaleProject } from '../src/storage'
 
 // Async IDB requests let the tests observe actual writes without a browser or a codec.
 function request(result: unknown) {
@@ -226,6 +226,58 @@ it('keeps edits made while switching projects and lets autosave finish', async (
   expect(current().saveState).toBe('saved')
   expect((await loadProject(original.id))?.name).toBe('Latest edit')
   expect(await loadProject(target.id)).toBeUndefined()
+})
+
+it('never overwrites newer edits or deletes from a stale project list', async () => {
+  const p = project()
+  const [first] = await saveProject(p)
+  await saveProject({ ...p, name: 'Other tab' }, first.revision)
+  await expect(saveProject(p, first.revision)).rejects.toBeInstanceOf(StaleProject)
+  await expect(deleteProject(p.id, first.revision)).rejects.toBeInstanceOf(StaleProject)
+  expect((await loadProject(p.id))?.name).toBe('Other tab')
+  expect(media.delete).not.toHaveBeenCalled()
+})
+
+it.each(['edit', 'delete'])(
+  'saves local work to a separate project on another tab’s %s and keeps undo on the copy',
+  async (action) => {
+    const p = project()
+    await saveProject(p)
+    await init()
+    const revision = current().revision
+    await save(true)
+    expect(current().revision).toBe(revision)
+    if (action === 'delete') await deleteProject(p.id)
+    else await saveProject({ ...p, name: 'Other tab' })
+    commit({ name: 'My edit' })
+    await Promise.all([save(true), save(true)])
+    const id = current().project.id
+    expect(id).not.toBe(p.id)
+    expect(current().saveState).toBe('saved')
+    expect((await loadProject(id))?.name).toContain('My edit')
+    expect((await loadProject(id))?.assets[0].file?.size).toBe(5)
+    history()
+    await save(true)
+    expect(current().project.id).toBe(id)
+    expect((await loadProject(p.id))?.name).toBe(action === 'delete' ? undefined : 'Other tab')
+    expect(await recentProjects()).toHaveLength(action === 'delete' ? 1 : 2)
+  },
+)
+
+it('retains the previous revision after a quota failure and retries safely', async () => {
+  const p = project()
+  await saveProject(p)
+  await init()
+  const revision = current().revision
+  edits.put.mockImplementationOnce(() => {
+    throw new Error('quota')
+  })
+  commit({ name: 'Retry' })
+  await save(true)
+  expect(current().saveState).toBe('failed')
+  expect(current().revision).toBe(revision)
+  await save(true)
+  expect((await loadProject(p.id))?.name).toBe('Retry')
 })
 
 it('releases media after discarding redo without revoking a shared URL', () => {

@@ -1,5 +1,12 @@
 import { create } from 'zustand'
-import { deleteProject, loadProject, recentProjects, saveProject } from './storage'
+import {
+  deleteProject,
+  loadSnapshot,
+  recentProjects,
+  saveProject,
+  StaleProject,
+  type Recent,
+} from './storage'
 import { makeFont, prepareFont, syncFonts } from './fonts'
 import { t } from './i18n'
 import {
@@ -22,7 +29,6 @@ import { changeClip } from './keyframes'
 import { duplicateGroup, removeClips } from './groups'
 import { labelsFor, toggleMarker } from './markers'
 
-type Recent = { id: string; name: string }
 type SaveState = 'saved' | 'saving' | 'failed'
 type State = {
   project: Project
@@ -34,6 +40,7 @@ type State = {
   undo: Project[]
   redo: Project[]
   recent: Recent[]
+  revision?: string
   saveState: SaveState
   toast: string
   busy: boolean
@@ -53,6 +60,7 @@ export const useEditor = create<State>(() => ({
   undo: [],
   redo: [],
   recent: [],
+  revision: undefined,
   saveState: 'saving',
   toast: '',
   busy: false,
@@ -296,26 +304,60 @@ export function mark() {
 
 let saveTimer: number
 let lastWrite = Promise.resolve()
+async function writeCurrent(): Promise<void> {
+  const { project, revision } = current()
+  try {
+    const recent = await saveProject(project, revision)
+    // Edits made while IDB was writing share the same on-disk predecessor.
+    if (current().project.id === project.id)
+      update({
+        recent,
+        revision: recent[0]?.revision,
+        ...(current().project === project && { saveState: 'saved' as const }),
+      })
+  } catch (error) {
+    const state = current()
+    if (state.project.id !== project.id) return
+    if (error instanceof StaleProject && revision !== undefined) {
+      // Keep live URLs, selection and clip IDs. Undo must stay on this new
+      // project too, including any drag that was in progress during the save.
+      const id = uid()
+      const fork = (p: Project) => ({ ...p, id, name: p.name + t(' · 冲突副本', ' · Conflict copy') })
+      if (origin) origin = fork(origin)
+      update({
+        project: fork(state.project),
+        undo: state.undo.map(fork),
+        redo: state.redo.map(fork),
+        revision: undefined,
+      })
+      await writeCurrent()
+      tell(
+        current().saveState === 'failed'
+          ? t(
+              '其他标签页已修改项目，副本保存失败，请下载备份',
+              'Another tab changed the project. Saving a copy failed. Download a backup.',
+            )
+          : t(
+              '其他标签页已修改或删除项目，本页已转为独立副本',
+              'Another tab changed or deleted the project. This tab now has its own copy.',
+            ),
+      )
+    } else if (state.project === project) update({ saveState: 'failed' })
+  }
+}
 function persist() {
-  const { project } = current()
-  lastWrite = lastWrite
-    .then(() => saveProject(project))
-    .then((recent) => {
-      if (current().project === project) update({ recent, saveState: 'saved' })
-    })
-    .catch(() => {
-      if (current().project === project) update({ saveState: 'failed' })
-    })
+  lastWrite = lastWrite.then(writeCurrent)
   return lastWrite
 }
 export function save(immediate = false) {
+  if (immediate && current().saveState === 'saved' && current().revision) return lastWrite
   clearTimeout(saveTimer)
   update({ saveState: 'saving' })
   if (immediate) return persist()
   saveTimer = window.setTimeout(persist, 240)
 }
 
-async function activate(p: Project, isDemo: boolean, expected?: Project) {
+async function activate(p: Project, isDemo: boolean, expected?: Project, revision?: string) {
   await Promise.all((p.fonts ?? []).map(prepareFont))
   // An edit during save, loading or font preparation still needs its own autosave.
   const previous = current()
@@ -327,6 +369,8 @@ async function activate(p: Project, isDemo: boolean, expected?: Project) {
   origin = undefined
   update({
     project: { ...p, assets },
+    revision,
+    saveState: 'saving',
     selection: p.clips[0]?.id ?? '',
     playing: false,
     time: isDemo ? 3.4 : 0,
@@ -353,9 +397,10 @@ export async function openProject(target: Project | string, isDemo = false) {
       ),
     )
   try {
-    const p = typeof target === 'string' ? await loadProject(target) : target
-    if (!p) throw new Error()
-    if (!(await activate(p, isDemo, original))) return
+    const loaded =
+      typeof target === 'string' ? await loadSnapshot(target) : { project: target, revision: undefined }
+    if (!loaded) throw new Error()
+    if (!(await activate(loaded.project, isDemo, original, loaded.revision))) return
     await save(true)
   } catch {
     tell(t('无法读取此项目', 'Could not open this project.'))
@@ -363,10 +408,20 @@ export async function openProject(target: Project | string, isDemo = false) {
 }
 export async function removeProject(id: string) {
   if (id === current().project.id) return
+  const row = current().recent.find((p) => p.id === id)
   lastWrite = lastWrite
-    .then(() => deleteProject(id))
+    .then(() => deleteProject(id, row && (row.revision ?? '')))
     .then((recent) => update({ recent }))
-    .catch(() => tell(t('无法删除项目，请重试', 'Could not delete this project. Try again.')))
+    .catch((error) =>
+      tell(
+        error instanceof StaleProject
+          ? t(
+              '项目在其他标签页已变更，已取消删除',
+              'Another tab changed the project. Deletion cancelled.',
+            )
+          : t('无法删除项目，请重试', 'Could not delete this project. Try again.'),
+      ),
+    )
   await lastWrite
 }
 
@@ -374,8 +429,15 @@ export async function init(onBlocked?: () => void) {
   try {
     const recent = await recentProjects(onBlocked)
     update({ recent })
-    const p = recent.length ? await loadProject(recent[0].id) : undefined
-    if (p) await activate(p, p.clips[0]?.asset === 'coast' && duration(p) > 3.4)
+    const snapshot = recent.length ? await loadSnapshot(recent[0].id) : undefined
+    const p = snapshot?.project
+    if (p)
+      await activate(
+        p,
+        p.clips[0]?.asset === 'coast' && duration(p) > 3.4,
+        undefined,
+        snapshot?.revision,
+      )
     // Version 1 had inline files and no media index. Migrate only after a full read.
     if (!p || !recent[0].media) await save(true)
     else update({ saveState: 'saved' })
