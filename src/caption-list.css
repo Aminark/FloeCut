@@ -47,8 +47,11 @@ dialog:has(.caption-batch) {
 .caption-batch .batch-offset button {
   margin-left: auto;
 }
+.batch-search-nav {
+  display: flex;
+}
 @media (min-width: 561px) {
-  .caption-batch .batch-replace button,
+  .caption-batch .batch-replace .secondary,
   .caption-batch .batch-offset button,
   .caption-batch .batch-settings button {
     width: 145px;
@@ -131,7 +134,7 @@ dialog:has(.caption-batch) {
     gap: 6px;
   }
   .batch-settings svg,
-  .batch-replace svg,
+  .batch-replace .secondary svg,
   .batch-row svg,
   .batch-offset span:last-of-type {
     display: none;
@@ -143,5 +146,12 @@ dialog:has(.caption-batch) {
     min-width: 88px;
     gap: 4px;
     font-size: 11px;
+  }
+  .batch-replace {
+    display: grid;
+    grid-template-columns: 1fr auto;
+  }
+  .batch-search-nav {
+    justify-content: space-around;
   }
 }

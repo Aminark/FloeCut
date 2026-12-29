@@ -1,10 +1,12 @@
 import { t } from './i18n'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Captions, LocateFixed, Paintbrush, ReplaceAll } from 'lucide-react'
+import { Captions, ChevronDown, ChevronUp, LocateFixed, Paintbrush, ReplaceAll } from 'lucide-react'
 import { commit, current, locked, seek, selected, tell, update, useEditor } from './editor'
 import { end, type Clip } from './model'
-import { Modal, Select } from './ui'
+import { stepCaption } from './captionReview'
+import { laneName } from './trackTools'
+import { Modal, Select, Tool } from './ui'
 import './caption-list.css'
 
 const captionCount = (n: number) => `${n} ${n === 1 ? 'caption' : 'captions'}`
@@ -22,10 +24,12 @@ function CaptionEditor({ close }: { close: () => void }) {
   const tracks = project.tracks.filter(
     (t) => t.kind === 'text' && project.clips.some((c) => c.track === t.id),
   )
-  const [initial] = useState(() => ({ selection: current().selection, time: current().time }))
+  const [initial] = useState(current)
+  const listRef = useRef<HTMLDivElement>(null)
   const [trackId, setTrackId] = useState(() => selected(current())?.track)
   const [active, setActive] = useState(initial.selection)
   const [located, setLocated] = useState('')
+  const [cursor, setCursor] = useState('')
   const [drafts, setDrafts] = useState(() => new Map<string, Clip>())
   const [find, setFind] = useState('')
   const [replacement, setReplacement] = useState('')
@@ -37,7 +41,8 @@ function CaptionEditor({ close }: { close: () => void }) {
     .map((c) => drafts.get(c.id) ?? c)
     .sort((a, b) => a.start - b.start)
   const activeRow = rows.find((c) => c.id === active) ?? rows[0]
-  const hits = find ? rows.filter((c) => c.text.includes(find)).length : 0
+  const matches = find ? rows.filter((c) => c.text.includes(find)) : []
+  const hits = matches.length
 
   function change(items: Clip[], notice = '') {
     const next = new Map(drafts)
@@ -46,9 +51,7 @@ function CaptionEditor({ close }: { close: () => void }) {
     setMessage(notice)
   }
   function replace() {
-    const items = rows
-      .filter((c) => c.text.includes(find))
-      .map((c) => ({ ...c, text: c.text.split(find).join(replacement) }))
+    const items = matches.map((c) => ({ ...c, text: c.text.split(find).join(replacement) }))
     change(items, t(`已替换 ${items.length} 条字幕`, `Replaced text in ${captionCount(items.length)}`))
   }
   function unify() {
@@ -80,13 +83,24 @@ function CaptionEditor({ close }: { close: () => void }) {
   function locate(c: Clip) {
     setActive(c.id)
     setLocated(c.id)
-    update({ selection: c.id })
+    setCursor(c.id)
+    update({ selection: c.id, group: [] })
     seek(c.start)
+    listRef.current?.children.item(rows.indexOf(c))?.scrollIntoView({ block: 'nearest' })
     setMessage(t('已定位到 ', 'Jumped to ') + stamp(current().time))
+  }
+  function jump(direction: -1 | 1) {
+    const target = stepCaption(matches, cursor, direction)
+    if (!target) return
+    locate(target)
+    const position = matches.indexOf(target) + 1
+    setMessage(
+      t(`第 ${position} / ${hits} 个匹配`, `Match ${position} of ${hits}`) + ' · ' + stamp(target.start),
+    )
   }
   function cancel() {
     if (located) {
-      update({ selection: initial.selection })
+      update({ selection: initial.selection, group: initial.group })
       seek(initial.time)
     }
     close()
@@ -109,15 +123,16 @@ function CaptionEditor({ close }: { close: () => void }) {
             value={track.id}
             onChange={(e) => {
               setTrackId(e.target.value)
+              setCursor('')
               setMessage('')
             }}
           >
-            {tracks.map((lane, i) => {
+            {tracks.map((lane) => {
               const list = project.clips.filter((c) => c.track === lane.id)
               return (
                 <option key={lane.id} value={lane.id}>
-                  {t('文字轨', 'Text track')} {i + 1} ·{' '}
-                  {t(`${list.length} 条`, captionCount(list.length))} · {list[0].text.slice(0, 12)}
+                  {laneName(project.tracks, lane)} · {t(`${list.length} 条`, captionCount(list.length))}{' '}
+                  · {list[0].text.slice(0, 12)}
                   {lane.locked ? t('（锁定）', ' (locked)') : ''}
                 </option>
               )
@@ -143,9 +158,31 @@ function CaptionEditor({ close }: { close: () => void }) {
             placeholder={t('查找文字', 'Find text')}
             onChange={(e) => {
               setFind(e.target.value)
+              setCursor('')
               setMessage('')
             }}
+            onKeyDown={(e) => {
+              if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+              e.preventDefault()
+              jump(e.shiftKey ? -1 : 1)
+            }}
           />
+          <div className="batch-search-nav">
+            <Tool
+              title={t('上个匹配 (Shift+Enter)', 'Previous match (Shift+Enter)')}
+              disabled={!hits}
+              onClick={() => jump(-1)}
+            >
+              <ChevronUp />
+            </Tool>
+            <Tool
+              title={t('下个匹配 (Enter)', 'Next match (Enter)')}
+              disabled={!hits}
+              onClick={() => jump(1)}
+            >
+              <ChevronDown />
+            </Tool>
+          </div>
           <input
             aria-label={t('替换为', 'Replace with')}
             value={replacement}
@@ -183,7 +220,7 @@ function CaptionEditor({ close }: { close: () => void }) {
             {t('整轨平移', 'Shift track')}
           </button>
         </div>
-        <div key={track.id} className="batch-rows">
+        <div key={track.id} ref={listRef} className="batch-rows">
           {rows.map((c, i) => (
             <div
               key={c.id}
@@ -213,14 +250,17 @@ function CaptionEditor({ close }: { close: () => void }) {
                 rows={2}
                 value={c.text}
                 disabled={track.locked}
-                onFocus={() => setActive(c.id)}
+                onFocus={() => {
+                  setActive(c.id)
+                  setCursor(c.id)
+                }}
                 onChange={(e) => change([{ ...c, text: e.target.value }])}
               />
             </div>
           ))}
         </div>
         <div className="batch-status" role="status">
-          {track.locked
+          {track.locked && !find
             ? t('此轨道已锁定，仅可查看和定位', 'Track locked. You can view and jump to captions.')
             : message ||
               (find
