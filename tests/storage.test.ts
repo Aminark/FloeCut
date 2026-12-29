@@ -238,6 +238,21 @@ it('never overwrites newer edits or deletes from a stale project list', async ()
   expect(media.delete).not.toHaveBeenCalled()
 })
 
+it('lists summaries without loading media and reorders opened projects without rewriting them', async () => {
+  const original = project()
+  const [before] = await saveProject(original)
+  expect(before.summary).toEqual({ savedAt: Date.now(), duration: 3, ratio: '16:9', clips: 1 })
+  await saveProject(sample())
+  await init()
+  expect((await recentProjects())[1]).toEqual(before)
+  expect(media.get).not.toHaveBeenCalled()
+  await vi.advanceTimersByTimeAsync(500)
+  await openProject(original.id)
+  expect(current().recent[0]).toEqual(before)
+  expect(current().revision).toBe(before.revision)
+  expect(media.get).toHaveBeenCalledTimes(1)
+})
+
 it.each(['edit', 'delete'])(
   'saves local work to a separate project on another tab’s %s and keeps undo on the copy',
   async (action) => {

@@ -1337,6 +1337,26 @@ kbd {
 .projects {
   padding: 0;
   list-style: none;
+  max-height: 46dvh;
+  overflow-y: auto;
+  margin-top: 8px;
+}
+.project-summary {
+  text-align: start;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.project-summary > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.project-summary small {
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: normal;
+  font-variant-numeric: tabular-nums;
 }
 .projects li > button {
   padding: 8px;

@@ -1,7 +1,8 @@
-import { t } from './i18n'
+import { language, t } from './i18n'
+import { recentProjects } from './storage'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Download, Check, Trash2, BookOpen } from 'lucide-react'
-import { commit, current, openProject, removeProject, useEditor } from './editor'
+import { commit, current, openProject, removeProject, update, useEditor } from './editor'
 import { dimensions, duration, blankProject, sample, timecode, workRange, type Project } from './model'
 import { availableFormats, videoBitrate, type ExportFormat } from './export'
 import { hasProjectAudio, probeOfflineFormats, videoFormats, type OfflineFormats } from './webcodecs'
@@ -58,6 +59,23 @@ export function Dialog({ type, close }: { type: DialogName } & Props) {
     type === 'rename' ? project.name : t('未命名项目', 'Untitled project'),
   )
   const [removing, setRemoving] = useState('')
+  const [query, setQuery] = useState('')
+  const results = recent.filter((p) => p.name.toLowerCase().includes(query.trim().toLowerCase()))
+  useEffect(() => {
+    if (type !== 'projects') return
+    let active = true
+    const previous = current().recent
+    recentProjects()
+      .then((rows) => {
+        if (active && current().recent === previous) update({ recent: rows })
+      })
+      .catch(() => {
+        /* Keep the last known list when storage is unavailable. */
+      })
+    return () => {
+      active = false
+    }
+  }, [type])
   const [switching, setSwitching] = useState(false)
   const dismiss = () => {
     if (!switching) close()
@@ -93,8 +111,19 @@ export function Dialog({ type, close }: { type: DialogName } & Props) {
   if (type === 'projects')
     return (
       <Modal title={t('本机项目', 'Local projects')} close={dismiss}>
+        <input
+          type="search"
+          aria-label={t('搜索项目', 'Search projects')}
+          placeholder={t('输入项目名搜索', 'Search by project name')}
+          value={query}
+          onChange={(e) => {
+            setQuery(e.target.value)
+            setRemoving('')
+          }}
+        />
+        {!results.length && <p role="status">{t('未找到匹配的项目', 'No matching projects')}</p>}
         <ul className="projects">
-          {recent.map((p) => (
+          {results.map((p) => (
             <li key={p.id}>
               <button
                 disabled={switching}
@@ -103,7 +132,24 @@ export function Dialog({ type, close }: { type: DialogName } & Props) {
                   else switchTo(p.id)
                 }}
               >
-                {p.name}
+                <span className="project-summary">
+                  <span title={p.name}>{p.name}</span>
+                  {p.summary && (
+                    <small>
+                      {new Date(p.summary.savedAt).toLocaleString(
+                        language() === 'zh' ? 'zh-CN' : 'en-US',
+                        { dateStyle: 'short', timeStyle: 'short' },
+                      )}
+                      {' · '}
+                      {timecode(p.summary.duration, false)}
+                      {' · '}
+                      {p.summary.ratio}
+                      {' · '}
+                      {p.summary.clips}
+                      {t(' 个片段', p.summary.clips === 1 ? ' clip' : ' clips')}
+                    </small>
+                  )}
+                </span>
                 {p.id === project.id && <Check />}
               </button>
               {!switching &&

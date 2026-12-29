@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import {
   deleteProject,
   loadSnapshot,
+  markOpened,
   recentProjects,
   saveProject,
   StaleProject,
@@ -401,6 +402,14 @@ export async function openProject(target: Project | string, isDemo = false) {
       typeof target === 'string' ? await loadSnapshot(target) : { project: target, revision: undefined }
     if (!loaded) throw new Error()
     if (!(await activate(loaded.project, isDemo, original, loaded.revision))) return
+    if (loaded.revision) {
+      update({ saveState: 'saved' })
+      const previous = current().recent
+      // A failure to update recency does not make the loaded snapshot unusable.
+      const recent = await markOpened(loaded.project.id).catch(() => previous)
+      if (current().recent === previous) update({ recent })
+      return
+    }
     await save(true)
   } catch {
     tell(t('无法读取此项目', 'Could not open this project.'))
