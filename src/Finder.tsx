@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowUpRight, CornerDownLeft, Search } from 'lucide-react'
 import type { Tab } from './Library'
 import type { DialogName } from './Dialogs'
+import { editCommands, type EditCommand } from './editCommands'
 import { t } from './i18n'
 import { Modal } from './ui'
 import './finder.css'
@@ -11,6 +12,7 @@ export interface PanelJump {
   section?: string
 }
 export type Target =
+  | EditCommand
   | { library: Tab; beats?: boolean }
   | { dialog: DialogName }
   | { inspector: PanelJump; kind: 'visual' | 'sound' | 'title' }
@@ -120,6 +122,7 @@ const topics = (): Topic[] => [
   ['滤镜', 'Filters', '黑白鲜明复古 film black white', { library: 'filters' }],
   ['镜头动效', 'Camera motion', '渐近渐远淡入淡出移动 zoom pan fade', { library: 'motion' }],
   ['本机项目', 'Local projects', '打开示例草稿 demo drafts', { dialog: 'projects' }],
+  ...editCommands,
   [
     '快捷键',
     'Keyboard shortcuts',
@@ -193,13 +196,15 @@ export function Finder({ close, go }: { close: () => void; go: (target: Target) 
             <button key={en} className={i === index ? 'current' : ''} onClick={() => go(target)}>
               {t(zh, en)}
               <small>
-                {'help' in target
-                  ? t('查看指南', 'Guide')
-                  : 'library' in target
-                    ? t('素材工具', 'Library')
-                    : 'inspector' in target
-                      ? t('片段属性', 'Inspector')
-                      : t('项目', 'Project')}
+                {'edit' in target
+                  ? (target.shortcut ?? t('时间线', 'Timeline'))
+                  : 'help' in target
+                    ? t('查看指南', 'Guide')
+                    : 'library' in target
+                      ? t('素材工具', 'Library')
+                      : 'inspector' in target
+                        ? t('片段属性', 'Inspector')
+                        : t('项目', 'Project')}
               </small>
               {'help' in target ? <ArrowUpRight /> : <CornerDownLeft />}
             </button>

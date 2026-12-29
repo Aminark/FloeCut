@@ -366,7 +366,8 @@ function Tools({
         <hr />
         <button onClick={run(() => setRange('clip'))}>
           <SquareDashedMousePointer />
-          {t('以此片段设定区间', 'Set range to clip')}
+          {t('以所选片段设定区间', 'Set range to selection')}
+          <small>X</small>
         </button>
         <button
           disabled={track.locked}

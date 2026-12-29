@@ -18,18 +18,24 @@ import { evaluateClip } from './keyframes'
 
 export function setRange(edge: 'start' | 'end' | 'clear' | 'clip') {
   const { project, time } = current()
-  const c = selected(current())
   if (edge === 'clear') {
-    commit({ range: undefined })
+    if (project.range) commit({ range: undefined })
     return
   }
   if (edge === 'clip') {
-    if (!c) return tell(t('请先选择片段', 'Select a clip first'))
-    commit({ range: { start: c.start, end: end(c) } })
-    seek(c.start)
+    const items = selectedClips()
+    if (!items.length) return tell(t('请先选择片段', 'Select a clip first'))
+    const start = items.reduce((at, c) => Math.min(at, c.start), Infinity)
+    const stop = items.reduce((at, c) => Math.max(at, end(c)), 0)
+    if (stop - start < 1 / 30 - 1e-7)
+      return tell(t('区间至少需要一帧', 'Select a range of at least one frame.'))
+    if (project.range?.start !== start || project.range.end !== stop)
+      commit({ range: { start, end: stop } })
+    seek(start)
     return
   }
   const range = { ...project.range, [edge]: clamp(frame(time), 0, duration(project)) }
+  if (range[edge] === project.range?.[edge]) return
   if (!workRange({ ...project, range }))
     return tell(
       edge === 'start'

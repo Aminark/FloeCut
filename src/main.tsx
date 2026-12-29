@@ -36,6 +36,7 @@ import {
 } from './editor'
 import { Library } from './Library'
 import { Finder, type Target, type PanelJump } from './Finder'
+import { editShortcut, runEdit } from './editCommands'
 import { inside, uid } from './model'
 import type { Tab } from './Library'
 import { Monitor } from './Monitor'
@@ -215,7 +216,9 @@ function App() {
   function go(target: Target) {
     setFinding(false)
     const state = current()
-    if ('help' in target) {
+    if ('edit' in target) {
+      runEdit(target)
+    } else if ('help' in target) {
       window.open('./guide.html#' + target.help, '_blank', 'noopener')
     } else if ('dialog' in target) {
       if (state.busy) return tell(t('请等待当前任务完成', 'Wait for the current task to finish.'))
@@ -276,9 +279,12 @@ function App() {
   }
   useEffect(() => {
     const handle = (e: KeyboardEvent) => {
-      if (shortcutsBlocked(e) || e.altKey) return
+      if (e.defaultPrevented || e.isComposing || shortcutsBlocked(e) || e.altKey) return
       const key = e.key.toLowerCase()
-      if (e.ctrlKey || e.metaKey) {
+      const command = editShortcut(e)
+      if (command) {
+        if (!e.repeat) runEdit(command)
+      } else if (e.ctrlKey || e.metaKey) {
         if (key === 's') save(true)
         else if (key === 'k') find()
         else if (key === 'z') history(e.shiftKey)
