@@ -2,6 +2,19 @@ import { t } from './i18n'
 
 type Cue = { start: number; length: number; text: string }
 
+// Match the video export's half-open interval. Round only when writing the
+// output file, so an edit on a frame boundary doesn't shift a neighbouring cue.
+export function captionsInRange(cues: Cue[], range: { start: number; end: number }) {
+  const result: Cue[] = []
+  for (const cue of cues) {
+    const start = Math.max(cue.start, range.start)
+    const end = Math.min(cue.start + cue.length, range.end)
+    if (end - start > 1e-7 && cue.text.trim())
+      result.push({ start: start - range.start, length: end - start, text: cue.text })
+  }
+  return result
+}
+
 function milliseconds(stamp: string) {
   const match = /^(?:(\d+):)?([0-5]?\d):([0-5]\d)[.,](\d{1,3})$/.exec(stamp)
   if (!match) return NaN

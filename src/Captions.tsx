@@ -3,9 +3,9 @@ import { useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Download, Upload } from 'lucide-react'
 import { commit, current, seek, selected, tell, useEditor } from './editor'
-import { makeClip, uid, dimensions } from './model'
+import { makeClip, uid, dimensions, timecode, workRange } from './model'
 import type { Project, Track } from './model'
-import { parseSubtitles, formatSrt, formatTranscript, formatVtt } from './subtitles'
+import { captionsInRange, parseSubtitles, formatSrt, formatTranscript, formatVtt } from './subtitles'
 import { triggerDownload } from './download'
 import { laneName } from './trackTools'
 import { Modal, Select } from './ui'
@@ -65,6 +65,8 @@ export function CaptionExport({
   const [trackId, setTrackId] = useState(initialTrack)
   const [format, setFormat] = useState('srt')
   const [copied, setCopied] = useState('')
+  const range = workRange(project)
+  const [part, setPart] = useState(!!range)
   const tracks = project.tracks
     .filter((track) => track.kind === 'text')
     .map((track) => ({
@@ -75,7 +77,8 @@ export function CaptionExport({
     }))
     .filter(({ clips }) => clips.length)
   const source = tracks.find(({ track }) => track.id === trackId) ?? tracks[0]
-  const cues = source?.clips ?? []
+  const clips = source?.clips ?? []
+  const cues = part && range ? captionsInRange(clips, range) : clips
   const stringify = format === 'txt' ? formatTranscript : format === 'vtt' ? formatVtt : formatSrt
   async function copy() {
     try {
@@ -102,7 +105,7 @@ export function CaptionExport({
   }
   return (
     <Modal title={t('导出字幕', 'Export captions')} close={close}>
-      <span>{t('文字轨道', 'Text track')}</span>
+      <p>{t('文字轨道', 'Text track')}</p>
       <Select
         aria-label={t('选择文字轨道', 'Choose text track')}
         value={source?.track.id ?? ''}
@@ -117,6 +120,24 @@ export function CaptionExport({
           </option>
         ))}
       </Select>
+      {range && (
+        <>
+          <p>{t('导出范围', 'Export range')}</p>
+          <Select
+            aria-label={t('导出范围', 'Export range')}
+            value={part ? 'range' : 'all'}
+            onChange={(e) => {
+              setCopied('')
+              setPart(e.target.value === 'range')
+            }}
+          >
+            <option value="all">{t('完整时间线', 'Full timeline')}</option>
+            <option value="range">
+              {t('入点至出点', 'In to Out')}　{timecode(range.start)} – {timecode(range.end)}
+            </option>
+          </Select>
+        </>
+      )}
       <p>{t('字幕格式', 'Caption format')}</p>
       <Select
         aria-label={t('字幕格式', 'Caption format')}
@@ -134,7 +155,15 @@ export function CaptionExport({
       </Select>
       <p role="status">
         {copied ||
-          t(`共 ${cues.length} 条字幕`, `${cues.length} ${cues.length === 1 ? 'caption' : 'captions'}`)}
+          (!cues.length
+            ? t('范围内没有字幕，请切换轨道或范围', 'No captions here. Change the track or range.')
+            : t(
+                `共 ${cues.length} 条字幕`,
+                `${cues.length} ${cues.length === 1 ? 'caption' : 'captions'}`,
+              ) +
+              (part && range && format !== 'txt'
+                ? t('，时间码以入点为零', '. Timestamps start at the In point.')
+                : ''))}
       </p>
       <footer>
         <button className="secondary" onClick={copy} disabled={!cues.length}>

@@ -1,8 +1,42 @@
 import { describe, expect, it } from 'vitest'
-import { formatSrt, formatTranscript, formatVtt, parseSubtitles } from '../src/subtitles'
+import {
+  captionsInRange,
+  formatSrt,
+  formatTranscript,
+  formatVtt,
+  parseSubtitles,
+} from '../src/subtitles'
 import { setLanguage } from '../src/i18n'
 
 setLanguage('zh')
+
+describe('区间字幕导出', () => {
+  it('跨越首尾的字幕裁至区间，时间以入点为零，保留区间内空隙和原项目', () => {
+    const cues = [
+      { start: 0, length: 1.5, text: '开头' },
+      { start: 1.75, length: 0.25, text: '中间' },
+      { start: 2, length: 5, text: '结尾' },
+      { start: 3, length: 1, text: '出点处' },
+    ]
+    const result = captionsInRange(cues, { start: 1, end: 3 })
+    expect(parseSubtitles(formatVtt(result))).toEqual([
+      { start: 0, length: 0.5, text: '开头' },
+      { start: 0.75, length: 0.25, text: '中间' },
+      { start: 1, length: 1, text: '结尾' },
+    ])
+    expect(cues[0].length).toBe(1.5)
+    expect(cues[2].length).toBe(5)
+  })
+
+  it('浮点舍入不制造入点处的额外字幕，延后首句保留开头空隙', () => {
+    const cues = [
+      { start: 0.1, length: 0.2, text: '入点前' },
+      { start: 0.5, length: 1, text: '入点后' },
+    ]
+    const result = captionsInRange(cues, { start: 0.3, end: 1.2 })
+    expect(formatSrt(result)).toBe('1\r\n00:00:00,200 --> 00:00:00,900\r\n入点后')
+  })
+})
 
 describe('字幕导入', () => {
   it('空行缺失时按时间行恢复相邻字幕，保留数字正文和普通箭头', () => {

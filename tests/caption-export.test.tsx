@@ -7,6 +7,17 @@ import { language, setLanguage } from '../src/i18n'
 const locale = language()
 afterEach(() => setLanguage(locale))
 
+it('mirrors the video range by default and disables downloads when no cue overlaps', () => {
+  setLanguage('en')
+  const project = blankProject()
+  project.clips.push(makeClip('titles', 1, 3, { text: 'Hi' }))
+  project.range = { start: 0, end: 1 }
+  const html = renderToStaticMarkup(<CaptionExport project={project} close={() => {}} />)
+  expect(html).toContain('value="range" selected="">In to Out')
+  expect(html).toContain('No captions here')
+  expect(html).toContain('class="primary" disabled=""')
+})
+
 it('offers non-empty text tracks, preselects the chosen track and localizes download actions', () => {
   const project = blankProject()
   project.tracks.push({ id: 'dub', kind: 'text', locked: true, name: 'Subtitles' })
